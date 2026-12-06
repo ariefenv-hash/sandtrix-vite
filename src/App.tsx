@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CFG } from './game/config.js';
 import { Game } from './game/game.js';
 import { Renderer } from './game/renderer.js';
+import { Grid } from './game/grid.js';
 import { FX } from './game/particles.js';
 import { AudioFX } from './game/audio.js';
 
@@ -63,10 +64,13 @@ export default function App() {
   const levelRef = useRef<HTMLSpanElement>(null);
   const comboRef = useRef<HTMLSpanElement>(null);
   const comboChipRef = useRef<HTMLDivElement>(null);
+  const progressRef = useRef<HTMLSpanElement>(null);
+  const clearsRef = useRef<HTMLSpanElement>(null);
 
   const [overlay, setOverlayState] = useState<OverlayKind>('start');
   const [gameState, setGameState] = useState('menu');
   const [finalScore, setFinalScore] = useState(0);
+  const [finalStats, setFinalStats] = useState<{ total: number; largest: number; maxCombo: number; grains: number } | null>(null);
   const [muted, setMuted] = useState<boolean>(() => AudioFX.isMuted());
   const [dark, setDark] = useState(true);
   const [seed, setSeed] = useState(SEEDS[0].hex);
@@ -75,6 +79,8 @@ export default function App() {
   const [gravityStart, setGravityStart] = useState<number>(CFG.GRAVITY_START_MS);
   const [gravityStep, setGravityStep] = useState<number>(CFG.GRAVITY_STEP_MS);
   const [comboWindow, setComboWindow] = useState<number>(CFG.COMBO_WINDOW_MS / 1000);
+  const [minGrains, setMinGrains] = useState<number>(CFG.CLEAR_MIN_GRAINS);
+  const [diagonal, setDiagonal] = useState<boolean>(CFG.CLEAR_DIAGONAL);
 
   const setOverlay = useCallback((k: OverlayKind) => {
     overlayRef.current = k;
@@ -129,16 +135,19 @@ export default function App() {
       onSpawn: () => drawNext(next, G),
       onOver: (g: any) => {
         setFinalScore(g.score);
+        setFinalStats({ ...g.stats });
         setOverlay('over');
       },
     });
     engineRef.current = { R, G };
+    /* 只读调试句柄：供浏览器实证构造场景，不参与 UI 逻辑 */
+    (window as any).__SANDTRIX__ = { get G() { return G; }, CFG, Grid, Game, Renderer, FX };
     drawNext(next, G);
 
     let last = performance.now();
     let raf = 0;
     let lastState = '';
-    const cache = { score: -1, best: -1, level: -1, combo: -1 };
+    const cache = { score: -1, best: -1, level: -1, combo: -1, prog: -1, clears: -1 };
 
     const frame = (ts: number) => {
       const dt = Math.min(50, ts - last);
@@ -146,6 +155,7 @@ export default function App() {
       Game.update(G, dt);
       Renderer.render(R, G.grid, G.piece, {
         time: G.time, shake: G.shake, dangerRatio: G.dangerRatio,
+        progress: G.progress, showGhost: CFG.SHOW_GHOST,
       });
       FX.update(dt / 1000);
       R.ctx.save();
@@ -172,6 +182,15 @@ export default function App() {
         cache.combo = comboShow;
         if (comboRef.current) comboRef.current.textContent = comboShow >= 2 ? 'x' + comboShow : '—';
         comboChipRef.current?.classList.toggle('active', comboShow >= 2);
+      }
+      const progCols = Math.round(G.progress.pct * CFG.COLS);
+      if (cache.prog !== progCols) {
+        cache.prog = progCols;
+        if (progressRef.current) progressRef.current.textContent = progCols + '/' + CFG.COLS + ' 列';
+      }
+      if (cache.clears !== G.stats.total) {
+        cache.clears = G.stats.total;
+        if (clearsRef.current) clearsRef.current.textContent = String(G.stats.total);
       }
       if (lastState !== G.state) {
         lastState = G.state;
@@ -264,6 +283,14 @@ export default function App() {
     CFG.COMBO_WINDOW_MS = Math.round(v * 1000);
     setComboWindow(v);
   }, []);
+  const applyMinGrains = useCallback((v: number) => {
+    CFG.CLEAR_MIN_GRAINS = v;
+    setMinGrains(v);
+  }, []);
+  const applyDiagonal = useCallback((v: boolean) => {
+    CFG.CLEAR_DIAGONAL = v;
+    setDiagonal(v);
+  }, []);
 
   /* ---------------- 触屏按住重复 ---------------- */
   const bindHold = (fn: () => void, repeatMs?: number, onRelease?: () => void) => ({
@@ -348,6 +375,14 @@ export default function App() {
             <span className="stx-chip-label">连锁</span>
             <span className="stx-chip-value" ref={comboRef}>—</span>
           </div>
+          <div className="stx-chip stx-progress-chip">
+            <span className="stx-chip-label">横贯进度</span>
+            <span className="stx-chip-value stx-progress" ref={progressRef}>0/{CFG.COLS} 列</span>
+          </div>
+          <div className="stx-chip">
+            <span className="stx-chip-label">消除</span>
+            <span className="stx-chip-value" ref={clearsRef}>0</span>
+          </div>
           <div className="stx-chip stx-state-chip">
             <span className="stx-chip-label">航况</span>
             <span className="stx-chip-value stx-state">
@@ -369,8 +404,9 @@ export default function App() {
                       <h2 className="stx-ov-title">流沙方块</h2>
                       <p className="stx-ov-tag">俄罗斯方块 × 会流动坍塌的沙</p>
                       <ul className="stx-ov-rules">
-                        <li><Check size={14} /> 同色沙粒<b>连到底部发光线</b>，整簇消散</li>
-                        <li><Check size={14} /> 连续消除触发<b>连锁倍率</b></li>
+                        <li><Check size={14} /> 同色沙粒<b>从左墙连到右墙</b>，整带消散</li>
+                        <li><Check size={14} /> 可斜角相连、可起伏；<b>只碰底部不算</b></li>
+                        <li><Check size={14} /> 底部光带显示最宽同色带进度，连续横贯触发<b>连锁</b></li>
                         <li><Check size={14} /> 沙堆漫过顶端<b>红色警戒线</b>即告失败</li>
                       </ul>
                       <AospRippleSurface className="stx-primary-btn" role="button" tabIndex={0}
@@ -397,6 +433,9 @@ export default function App() {
                       <h2 className="stx-ov-title">流沙停息</h2>
                       <p className="stx-ov-score">本局得分 <b>{finalScore}</b></p>
                       <p className="stx-ov-tag">{finalScore > 0 ? '这一路的沙，都记得' : '再试一次，让沙流起来'}</p>
+                      {finalStats && (
+                        <p className="stx-ov-stats">横贯 {finalStats.total} 次 · 最大 {finalStats.largest} 粒 · 最高连锁 x{finalStats.maxCombo}</p>
+                      )}
                       <AospRippleSurface className="stx-primary-btn" role="button" tabIndex={0}
                         ariaLabel="再来一局" onClick={restart} {...ripple}>
                         <RefreshCw size={18} /> 再来一局
@@ -447,6 +486,15 @@ export default function App() {
                   inactiveTrackHex={theme.surfaceContainerHighest} outlineHex={theme.outline}
                 />
               </div>
+              <div className="stx-switch-row">
+                <span className="stx-switch-label"><Palette size={15} /> 斜角连通</span>
+                <AospExpressiveSwitch
+                  checked={diagonal} onChange={applyDiagonal}
+                  ariaLabel="斜角连通开关" showIcons {...ripple}
+                  accentHex={theme.primary} onPrimaryHex={theme.onPrimary}
+                  inactiveTrackHex={theme.surfaceContainerHighest} outlineHex={theme.outline}
+                />
+              </div>
             </div>
 
             <div className="stx-card">
@@ -457,6 +505,9 @@ export default function App() {
                 unit="s" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyCombo} />
               <AospExpressiveSlider label="每级提速" value={gravityStep} min={5} max={20} step={1}
                 unit="ms" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyStep} />
+              <AospExpressiveSlider label="横贯最小沙粒" value={minGrains} min={6} max={40} step={2}
+                unit="粒" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyMinGrains} />
+              <p className="stx-card-note stx-card-note-tight">沙堆静止 3 帧后才判定；落点阴影与底部光带辅助对齐左右墙。</p>
             </div>
 
             <div className="stx-card stx-theme-card">
@@ -496,7 +547,7 @@ export default function App() {
         </section>
 
         <footer className="stx-foot">
-          <p>同色沙粒连到底部发光线即整簇消除 · 连锁有倍率 · 沙粒会真实流动坍塌</p>
+          <p>同色沙粒横贯左右墙才整带消散 · 只碰底部不会消除 · 连锁有倍率 · 沙粒会真实流动坍塌</p>
           <p className="stx-foot-meta">Vite + React · M3 Expressive / AOSP17 drop-in（44 文件原样复制，未改动源仓） ·
             <a href="sandtrix-source.zip" download>源码包</a></p>
         </footer>
@@ -516,7 +567,10 @@ export default function App() {
               <li><b>构建</b>：迁移到 Vite 8 + React 19 + TS，7 个经典脚本引擎转 ESM，<b>游戏逻辑与全部取值零改动</b>；原版 11 文件留档 <code>legacy/</code>。</li>
               <li><b>组件</b>：整目录复制 <code>md3e-try/drop-in</code> 第 42 轮终态 44 文件（含零依赖自检），<b>未改动 md3e 仓</b>。</li>
               <li><b>UI 重制</b>：HUD / 弹层 / 控制台 / 触屏全部 React 化；涟漪、滑块、开关、加载指示器、动态取色、图标均来自 drop-in。</li>
-              <li><b>调参</b>：右侧滑块写入 <code>CFG</code> 单一真源，当前局即时生效。</li>
+              <li><b>玩法修正（第 2 轮）</b>：原版「触底同色簇即消」在流沙场里等价于落地即消；
+                现改为 Sandtrix / Setris 正统规则——同色沙粒<b>从左墙连到右墙</b>（可斜角、可起伏）才整带消散。
+                附落点阴影、横贯进度光带、稳定帧判定、最小沙粒门槛与连消窗口延长。</li>
+              <li><b>调参</b>：右侧滑块与开关写入 <code>CFG</code> 单一真源，当前局即时生效。</li>
               <li><b>操作</b>：← → 移动 · ↑ 旋转 · ↓ 加速 · 空格 直落 · P 暂停 · M 静音 · R 重开 · 回车 开始。</li>
             </ul>
           </div>

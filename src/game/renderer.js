@@ -1,8 +1,9 @@
 /* Vite 迁移：由经典脚本转为 ESM，逻辑/取值零改动；原版见 legacy/sandtrix/js/renderer.js */
 import { CFG } from './config.js';
+import { Piece } from './piece.js';
 /* ============================================================
  * 渲染器 - 离屏 1:1 像素画布 + 放大绘制，保证沙粒锐利且性能极佳
- * 每帧将整个网格写入 ImageData（含明度扰动、消除闪光），
+ * 每帧将整个网格写入 ImageData（含明度扰动、消除闪光、落点阴影），
  * 沙块颗粒也直接写入同一 ImageData，视觉与真实沙粒完全一致。
  * ============================================================ */
   var COLS = CFG.COLS;
@@ -63,7 +64,27 @@ import { CFG } from './config.js';
       d[p] = rC; d[p + 1] = gC; d[p + 2] = bC; d[p + 3] = 255;
     }
 
-    // 2) 下落中的沙块直接写入像素（带同样的颗粒质感）
+    // 2a) 落点阴影：把当前沙块能落到的最终位置以半透明同色画出来
+    //     （参考 Sandtris 的 aiming shade，方便把同色沙带对齐到左右墙）
+    if (piece && extras.showGhost !== false) {
+      var ghostRow = piece.row;
+      while (Piece.canPlace(grid, piece.cells, piece.col, ghostRow + 1)) ghostRow++;
+      if (ghostRow !== piece.row) {
+        var gbase = colors[piece.colorIdx].rgb;
+        for (var q = 0; q < piece.cells.length; q++) {
+          var gc = piece.col + piece.cells[q][0];
+          var gr = ghostRow + piece.cells[q][1];
+          if (gc < 0 || gc >= R.COLS || gr < 0 || gr >= R.ROWS) continue;
+          var gi = (gr * R.COLS + gc) * 4;
+          d[gi] = gbase[0] * 0.55;
+          d[gi + 1] = gbase[1] * 0.55;
+          d[gi + 2] = gbase[2] * 0.55;
+          d[gi + 3] = 92;
+        }
+      }
+    }
+
+    // 2b) 下落中的沙块直接写入像素（带同样的颗粒质感）
     if (piece) {
       var pbase = colors[piece.colorIdx].rgb;
       for (var j = 0; j < piece.cells.length; j++) {
@@ -108,14 +129,30 @@ import { CFG } from './config.js';
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(R.off, R.PAD, R.PAD, R.COLS * R.CELL, R.ROWS * R.CELL);
 
-    // 底部发光「消除线」
-    var pulse = 0.5 + 0.28 * Math.sin(extras.time * 0.004);
+    // 底部「横贯进度」光带：暗槽 + 最宽同色左墙簇的跨度填充
+    // 旧版这里是「触底发光线」，配合错误判定等于落地即消；第 2 轮改为进度提示。
+    var prog = extras.progress || { pct: 0, colorIdx: 0, size: 0, minSize: 8 };
     var gy = R.PAD + R.ROWS * R.CELL;
-    var grad = ctx.createLinearGradient(0, gy - 7, 0, gy);
-    grad.addColorStop(0, 'rgba(94, 234, 212, 0)');
-    grad.addColorStop(1, 'rgba(94, 234, 212, ' + pulse.toFixed(3) + ')');
-    ctx.fillStyle = grad;
-    ctx.fillRect(R.PAD, gy - 7, R.COLS * R.CELL, 7);
+    var bw = R.COLS * R.CELL;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+    ctx.fillRect(R.PAD, gy - 8, bw, 8);
+    if (prog.pct > 0) {
+      var pIdx = (prog.colorIdx || 1) - 1;
+      var pc = colors[pIdx] ? colors[pIdx].rgb : [120, 165, 255];
+      var pGrad = ctx.createLinearGradient(R.PAD, 0, R.PAD + bw, 0);
+      pGrad.addColorStop(0, 'rgba(' + pc[0] + ',' + pc[1] + ',' + pc[2] + ',0.95)');
+      pGrad.addColorStop(1, 'rgba(' + pc[0] + ',' + pc[1] + ',' + pc[2] + ',0.42)');
+      ctx.fillStyle = pGrad;
+      ctx.fillRect(R.PAD, gy - 8, bw * Math.min(1, prog.pct), 8);
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.fillRect(Math.max(R.PAD, R.PAD + bw * Math.min(1, prog.pct) - 2), gy - 10, 2, 12);
+    }
+
+    // 左右墙标记：横贯带必须接通的两端；达标时高亮
+    var wallAlpha = prog.pct >= 1 ? 'rgba(255,255,255,0.95)' : 'rgba(120,165,255,0.38)';
+    ctx.fillStyle = wallAlpha;
+    ctx.fillRect(R.PAD - 6, R.PAD, 3, R.ROWS * R.CELL);
+    ctx.fillRect(R.PAD + bw + 3, R.PAD, 3, R.ROWS * R.CELL);
 
     // 顶部警戒线
     var dy = R.PAD + CFG.DANGER_ROWS * R.CELL;

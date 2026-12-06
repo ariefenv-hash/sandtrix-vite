@@ -18,15 +18,15 @@
       "k": "drop-in 图标 / 加载指示器 SVG",
       "ok": true,
       "extra": {
-        "svg": 23
+        "svg": 26
       }
     },
     {
-      "k": "3 条 Expressive 滑块",
+      "k": "4 条 Expressive 滑块",
       "ok": true
     },
     {
-      "k": "2 枚 Expressive 开关",
+      "k": "3 枚 Expressive 开关",
       "ok": true
     },
     {
@@ -63,7 +63,7 @@
       "k": "按住 ↓ 软降计分",
       "ok": true,
       "extra": {
-        "score1": 86
+        "score1": 26
       }
     },
     {
@@ -162,13 +162,109 @@
       "extra": {
         "errs2": []
       }
+    },
+    {
+      "k": "单块落地不自动消除",
+      "ok": true,
+      "extra": {
+        "score": 0,
+        "total": 0,
+        "grains": 4,
+        "pct": 0
+      }
+    },
+    {
+      "k": "单块不构成横贯",
+      "ok": true,
+      "extra": {
+        "pct": 0
+      }
+    },
+    {
+      "k": "30/52 列显示横贯进度",
+      "ok": true,
+      "extra": {
+        "pct": 0.5769230769230769,
+        "total": 0,
+        "chip": "30/52 列"
+      }
+    },
+    {
+      "k": "未横贯不消除",
+      "ok": true,
+      "extra": {
+        "pct": 0.5769230769230769,
+        "total": 0,
+        "chip": "30/52 列"
+      }
+    },
+    {
+      "k": "进度 HUD 同步",
+      "ok": true,
+      "extra": {
+        "chip": "30/52 列"
+      }
+    },
+    {
+      "k": "横贯左右墙才消除",
+      "ok": true,
+      "extra": {
+        "total": 1,
+        "score": 624,
+        "largest": 52,
+        "maxCombo": 1
+      }
+    },
+    {
+      "k": "横贯按带面积计分",
+      "ok": true,
+      "extra": {
+        "total": 1,
+        "score": 624,
+        "largest": 52,
+        "maxCombo": 1
+      }
+    },
+    {
+      "k": "连锁倍率生效",
+      "ok": true,
+      "extra": {
+        "total": 1,
+        "score": 624,
+        "largest": 52,
+        "maxCombo": 1
+      }
+    },
+    {
+      "k": "斜角连通开关写入 CFG",
+      "ok": true,
+      "extra": {
+        "from": true,
+        "to": false
+      }
+    },
+    {
+      "k": "最小沙粒滑块写入 CFG",
+      "ok": true,
+      "extra": {
+        "from": 8,
+        "to": 10
+      }
+    },
+    {
+      "k": "玩法页零 JS 错误",
+      "ok": true,
+      "extra": {
+        "errs3": []
+      }
     }
   ],
   "errors": [],
   "shots": [
     "/data/workspace/r46/shots/sandtrix-desktop.png",
-    "/data/workspace/r46/shots/sandtrix-mobile.png"
+    "/data/workspace/r46/shots/sandtrix-mobile.png",
+    "/data/workspace/r46/shots/sandtrix-spanning.png"
   ],
   "ok": true,
-  "checkedAt": "2026-12-06T07:23:05.929Z"
+  "checkedAt": "2026-12-06T07:50:25.028Z"
 }

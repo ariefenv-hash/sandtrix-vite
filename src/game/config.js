@@ -43,5 +43,15 @@
     COMBO_WINDOW_MS: 6000,   // 连锁判定窗口
     SCORE_PER_GRAIN: 12,     // 每颗沙粒基础分
     CLEAR_FLASH_MS: 340,     // 消除闪光时长
-    SPAWN_WAIT_MS: 800       // 出生点被闪光颗粒暂时堵住时的宽限
+    SPAWN_WAIT_MS: 800,      // 出生点被闪光颗粒暂时堵住时的宽限
+
+    /* ---- 第 2 轮：横贯判定（修正「触底即消」） ----
+     * 参考 Sandtrix / Setris 正统规则：同色沙粒连成一条从左墙到右墙的
+     * 通路才消除；不是「碰到底部发光线就消」。 */
+    CLEAR_MIN_GRAINS: 8,     // 横贯带最小颗粒数（防擦边 2~3 粒误判）
+    CLEAR_DIAGONAL: true,    // 是否允许斜角相邻（Sandtrix 中文维基口径）
+    CLEAR_CHECK_MS: 120,     // 判定节流间隔
+    CLEAR_STABLE_FRAMES: 3,  // 沙堆连续静止帧数，避免流动中误判
+    COMBO_EXTEND_MS: 900,    // 每次连消额外延长的窗口（原版「每次加连都延长时限」）
+    SHOW_GHOST: true         // 落点阴影
   };

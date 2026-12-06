@@ -205,3 +205,9 @@ body { background: #10131c; }
  * ------------------------------------------------------------ */
 .stx-card [class*="text-slate"] { color: var(--m3-on-surface) !important; }
 .stx-card .tabular-nums { color: var(--m3-primary) !important; }
+
+/* ---------- 第 2 轮：横贯进度 / 结算统计 ---------- */
+.stx-progress { font-size: 16px; color: var(--m3-tertiary); }
+.stx-progress-chip { min-width: 132px; }
+.stx-ov-stats { margin: 0; font-size: 12px; color: var(--m3-on-surface-variant); }
+.stx-card-note-tight { margin: 10px 0 0; }

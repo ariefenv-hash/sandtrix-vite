@@ -92,6 +92,18 @@ const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 ok(!/https?:\/\//.test(html.replace(/<!--[\s\S]*?-->/g, '')), 'index.html 含外链资源');
 facts.totalFiles = all.length;
 
+// ⑥ 第 2 轮玩法修正：横贯判定取代触底即消
+const gridSrc = readFileSync(join(ROOT, 'src/game/grid.js'), 'utf8');
+const cfgSrc = readFileSync(join(ROOT, 'src/game/config.js'), 'utf8');
+const gameSrc = readFileSync(join(ROOT, 'src/game/game.js'), 'utf8');
+ok(/export const Grid[\s\S]*analyze: analyze/.test(gridSrc), 'grid.js 未导出 analyze 横贯分析');
+ok(!/function findBottomClusters\s*\(/.test(gridSrc), 'grid.js 仍存在触底即消实现');
+ok(/CLEAR_MIN_GRAINS/.test(cfgSrc) && /CLEAR_DIAGONAL/.test(cfgSrc) && /CLEAR_STABLE_FRAMES/.test(cfgSrc),
+   'config.js 缺第 2 轮判定参数');
+ok(/Grid\.analyze\(/.test(gameSrc) && /stableFrames/.test(gameSrc),
+   'game.js 未走稳定帧 + 横贯判定');
+ok(!/checkClears\(G\);/.test(gameSrc), 'game.js 仍在落地瞬间直接判定消除');
+
 // ⑥ App.tsx 确实消费了 drop-in 组件
 const app = readFileSync(join(ROOT, 'src/App.tsx'), 'utf8');
 for (const k of ['AospRippleSurface', 'AospExpressiveSlider', 'AospExpressiveSwitch',

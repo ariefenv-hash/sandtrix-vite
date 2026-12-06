@@ -49,3 +49,19 @@ Sun、Moon、Palette、RotateCcw、Keyboard、ChevronLeft/Right、Bolt、Star、
 - 游戏逻辑、形状库、配色、参数、音效、存档键全部原样；**本轮不是玩法增强轮**。
 - Tailwind v4 是 md3e drop-in 的唯一宿主条件，本仓已满足；再搬迁时需同样提供。
 - `legacy/` 保留原版 8 个经典脚本，供逐行对照「声明与实现一致」，不参与构建（tsconfig 已 exclude）。
+
+---
+
+# 第 2 轮 · 玩法修正（触底即消 → 同色横贯）
+
+用户反馈「所有方块落到底部都会自动判定为消除」。根因：原版 `grid.js` 的
+`findBottomClusters()` 从底行出发做同色四连通，**触底即整簇消除**；而流沙场里
+每块落地后沙粒必然铺到底行并触底，等价于落地即消，玩法崩坏。
+
+联网检索 Sandtrix / Setris / Sandtris 的正统规则后，改为：**同色沙粒形成一条
+从左墙连到右墙的通路（可斜角相邻、可起伏）才整带消散**。详见 `docs/R2-FIX.md`。
+
+本轮改动文件：`src/game/config.js`（6 项新参数）、`grid.js`（`analyze` 横贯分析 +
+`relax` 返回移动颗粒数）、`game.js`（稳定帧判定 / 连消延长 / 统计）、
+`renderer.js`（落点阴影 / 进度光带 / 左右墙标记）、`src/App.tsx`（HUD / 调参 /
+规则文案 / 调试句柄）、`src/index.css`。`src/drop-in/` **仍零改动**。

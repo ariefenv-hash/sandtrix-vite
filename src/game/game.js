@@ -5,7 +5,7 @@ import { Piece } from './piece.js';
 import { FX } from './particles.js';
 import { AudioFX } from './audio.js';
 /* ============================================================
- * 游戏核心 - 状态机 / 重力节奏 / 触底消除 / 连锁计分 / 升速
+ * 游戏核心 - 状态机 / 重力节奏 / 横贯消除（第 2 轮修正） / 连锁计分 / 升速
  * 状态: menu(沙漏演示) -> playing -> paused / over
  * ============================================================ */
   var COLS = CFG.COLS;
@@ -43,6 +43,9 @@ import { AudioFX } from './audio.js';
       time: 0,
       softDrop: false,
       dangerRatio: 0,
+      stableFrames: 0,
+      progress: { pct: 0, size: 0, colorIdx: 0, maxC: -1, minSize: CFG.CLEAR_MIN_GRAINS },
+      stats: { total: 0, largest: 0, maxCombo: 0, grains: 0 },
       hooks: hooks || {}
     };
   }
@@ -69,6 +72,9 @@ import { AudioFX } from './audio.js';
     G.spawnWait = 0;
     G.shake = 0;
     G.softDrop = false;
+    G.stableFrames = 0;
+    G.progress = { pct: 0, size: 0, colorIdx: 0, maxC: -1, minSize: CFG.CLEAR_MIN_GRAINS };
+    G.stats = { total: 0, largest: 0, maxCombo: 0, grains: 0 };
     G.nextShape = randShape();
     G.nextColor = randColor();
     FX.clearAll();
@@ -134,38 +140,45 @@ import { AudioFX } from './audio.js';
     G.piece = null;
     AudioFX.land();
     addShake(G, 2.5);
-    checkClears(G);
+    G.stableFrames = 0;   // 沙刚落地，等流沙静止再判定横贯
     if (over) { gameOver(G); return; }
     if (!spawnPiece(G)) G.spawnWait = 0.0001;   // 进入出生宽限，update 中重试
   }
 
-  function checkClears(G) {
-    var clusters = Grid.findBottomClusters(G.grid);
+  /**
+   * 第 2 轮：只有「同色横贯左右墙」的簇才消除。
+   * res 由 update() 节流扫描得到（analyze），避免重复 BFS。
+   */
+  function checkClears(G, res) {
+    var clusters = res.clusters;
     if (!clusters.length) return;
     var totalGain = 0;
     var CELL = CFG.CELL;
 
     for (var k = 0; k < clusters.length; k++) {
-      var cells = clusters[k];
+      var cl = clusters[k];
+      var cells = cl.cells;
       G.combo += 1;
       if (G.combo > 12) G.combo = 12;
       var mult = 1 + (G.combo - 1) * 0.5;
+      // 计分按横贯带真实面积（薄带分少、厚带分多），不再是「落地即送分」
       var gain = Math.round(cells.length * CFG.SCORE_PER_GRAIN * mult);
       totalGain += gain;
-      G.comboT = CFG.COMBO_WINDOW_MS;
+      // 每次连消都延长时限（Sandtrix 中文维基：连消后短时间内又消行，每次加连都延长时限）
+      G.comboT = CFG.COMBO_WINDOW_MS + G.combo * CFG.COMBO_EXTEND_MS;
 
-      var rgb = CFG.COLORS[G.grid.color[cells[0]] - 1].rgb;
+      var rgb = CFG.COLORS[cl.colorIdx - 1].rgb;
       var sumX = 0, sumY = 0;
       var burstEvery = Math.max(1, Math.floor(cells.length / 140));
-      var r, c, i;
       for (var j = 0; j < cells.length; j++) {
-        i = cells[j];
-        r = (i / COLS) | 0;
-        c = i - r * COLS;
+        var i = cells[j];
+        var r = (i / COLS) | 0;
+        var c = i - r * COLS;
         sumX += c;
         sumY += r;
         if (j % burstEvery === 0) {
-          FX.burstGrains((c + 0.5) * CELL, (r + 0.5) * CELL, rgb, 2, 1 + Math.min(1.4, G.combo * 0.12));
+          FX.burstGrains((c + 0.5) * CELL, (r + 0.5) * CELL, rgb, 2,
+                         1 + Math.min(1.4, G.combo * 0.12));
         }
       }
       Grid.startClear(G.grid, cells, CFG.CLEAR_FLASH_MS);
@@ -173,16 +186,20 @@ import { AudioFX } from './audio.js';
       var cx = (sumX / cells.length + 0.5) * CELL;
       var cy = (sumY / cells.length + 0.5) * CELL;
       FX.addText(cx, cy, '+' + gain, [255, 240, 200], 15);
-      if (G.combo >= 2) {
-        FX.addText(cx, cy - 18, '连锁 x' + G.combo, [120, 230, 255], 14);
-      }
+      FX.addText(cx, cy - 18, '横贯 ' + cells.length + ' 粒 · 连锁 x' + G.combo, [120, 230, 255], 14);
       addShake(G, Math.min(6 + cells.length * 0.05, 13));
+
+      G.stats.total += 1;
+      G.stats.grains += cells.length;
+      if (cells.length > G.stats.largest) G.stats.largest = cells.length;
+      if (G.combo > G.stats.maxCombo) G.stats.maxCombo = G.combo;
     }
 
     G.score += totalGain;
     if (G.score > G.best) G.best = G.score;
     AudioFX.clear(G.combo);
     if (G.hooks.onCombo) G.hooks.onCombo(G.combo);
+    if (G.hooks.onClear) G.hooks.onClear(G.stats);
 
     G.clears += clusters.length;
     while (G.clears >= CFG.CLEARS_PER_LEVEL) {
@@ -250,15 +267,24 @@ import { AudioFX } from './audio.js';
       }
     }
 
-    // 沙粒物理 + 消除动画
-    Grid.relax(G.grid);
+    // 沙粒物理 + 消除动画；relax 返回本帧移动颗粒数，用于「沙静止后才判定」
+    var moved = Grid.relax(G.grid);
     Grid.updateClears(G.grid, dtMs);
+    G.stableFrames = moved === 0 ? G.stableFrames + 1 : 0;
 
-    // 消除检测节流
+    // 判定节流：每次分析同时刷新横贯进度（HUD / 光带），
+    // 只有沙堆连续静止够帧数才真正消除，避免流动中的擦边误判。
     G.clearAcc += dtMs;
-    if (G.clearAcc >= 120) {
+    if (G.clearAcc >= CFG.CLEAR_CHECK_MS) {
       G.clearAcc = 0;
-      checkClears(G);
+      var res = Grid.analyze(G.grid, {
+        minSize: CFG.CLEAR_MIN_GRAINS,
+        diagonal: CFG.CLEAR_DIAGONAL
+      });
+      G.progress = res.progress;
+      if (G.stableFrames >= CFG.CLEAR_STABLE_FRAMES && res.clusters.length) {
+        checkClears(G, res);
+      }
     }
 
     // 出生宽限重试（消除闪光堵住出生点时等待）
