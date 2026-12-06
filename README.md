@@ -1,0 +1,93 @@
+# 流沙方块 · SandTrix（Vite 重制版）
+
+俄罗斯方块 × 会流动坍塌的沙。**纯前端、零后端、仅作娱乐**。
+
+本仓是原版 `流沙方块-SandTrix.zip`（多了一个 `.txt` 后缀）解压后的 **Vite + React + M3 Expressive 重制版**：
+游戏引擎逐行转为 ESM、**逻辑与全部可调取值零改动**，UI 用 `md3e-try/drop-in` 组件重新搭了一遍。
+原版 11 文件原封不动留在 `legacy/sandtrix/`，随时可对照。
+
+## 一键运行
+
+```bash
+npm install --legacy-peer-deps
+npm run dev          # http://localhost:3000
+npm run build        # 产物 dist/，可直接丢到任意静态托管（base: './'）
+```
+
+`npm run build` 的 `prebuild` 会先跑 `npm run verify`（引擎闭合 + drop-in 44 文件 + legacy 留档 + 零模板残留）
+再生成页脚可下载的 `public/sandtrix-source.zip`，闸门失败即阻断构建。
+
+## 这次迁移做了什么
+
+| 项 | 原版 | 本仓 |
+| --- | --- | --- |
+| 构建 | 无，`file://` 双击打开，8 个经典 `<script>` 顺序加载 | Vite 8 + React 19 + TS，`npm run build` 出静态站 |
+| 引擎 | `window.CFG` / `window.Game` 等全局挂载 | 7 个文件转 ESM `export const`，内部 `window.*` 全清，逻辑零改动 |
+| UI | 原生 DOM + `style.css` 玻璃拟态 | React 组件 + M3 Expressive 动态取色，零 CSS 渐变 |
+| 组件 | 无 | 整目录复制 `ariefenv-hash/md3e-try` 的 `drop-in/`（第 42 轮终态 **44 文件**） |
+| 依赖 | 零 | `react` / `react-dom` + 构建期 Vite/Tailwind；**未改动 md3e 仓** |
+
+### 组件迁移清单（来自 md3e drop-in，零改动）
+
+- `aosp/dynamicColor.ts` — `buildM3Theme()`：HCT / TonalPalette 以 `tonal_spot` 忠实种子色派生整套明暗主题（四色种子可切换）
+- `components/AospRippleSurface.tsx` — WebGL2 涟漪表面，包住所有按钮、色卡、图标钮
+- `components/AospExpressiveSlider.tsx` — 三条「航律调参」滑块（起始节奏 / 连锁窗口 / 每级提速）
+- `components/AospExpressiveSwitch.tsx` — 音效开关、触屏按钮开关（AOSP17 实时弹簧）
+- `components/M3LoadingIndicator.tsx` — 标题徽标与弹层装饰（7 形 Morph）
+- `icons/` — 官方 Material Symbols 内联 pathData，零 npm 图标包
+- `aosp/RippleEngine.ts` / `spring.ts` / `materialShapes.ts` / `interpolators.ts` — 上述组件的引擎底座
+
+`src/drop-in/verify.mjs` 是随包携带的零依赖自检，`npm run verify` 会连同项目自检一起跑。
+Tailwind（v4）由宿主提供，满足 md3e drop-in README 里唯一保留的宿主条件；组件自身不依赖任何站点装配层。
+
+### UI 重制要点
+
+- 计分 HUD 改为 5 张 M3 卡片，数值**直接写 DOM**（沿用原版 `hudCache` 思路），不触发 60fps React 重渲染
+- 开始 / 暂停 / 结算三层弹层改为 React 条件渲染，主按钮全部走涟漪表面
+- 右侧新增「航律调参」：滑块写入 `CFG` 单一真源，当前局即时生效（原版调参入口的代码化）
+- 新增动态取色四色种子 + 明暗切换；所有 `--m3-*` 变量由 `buildM3Theme()` 注入
+- 触屏按钮行保留（粗指针自动显示，也可开关强制显示），按住重复逻辑与原版一致
+
+## 操作
+
+| 按键 | 功能 |
+| --- | --- |
+| ← / → | 左右移动 |
+| ↑ | 旋转（自带踢墙） |
+| ↓（按住） | 加速下坠（每行 +1 分） |
+| 空格 | 直落到底 |
+| P | 暂停 / 继续 |
+| M | 静音切换 |
+| R | 重新开始 |
+| 回车 | 开始 / 结算后重开 |
+
+手机浏览器（或打开「触屏按钮」开关）会出现移动 / 旋转 / 加速 / 直落按钮行。
+
+## 玩法规则（未改）
+
+1. 沙块下落途中保持刚体形状；落地后化为沙粒，由元胞自动机接管——每帧自底向上扫描，颗粒垂直下落或随机方向对角滑落。
+2. 从底行出发对同色沙粒做四连通搜索，任何**触底的同色连通簇**整簇消除（先闪光 340ms 再消散）。
+3. 计分：`颗粒数 × 12 × 连锁倍率`，6 秒内连续消除倍率递增（x1 → x1.5 → x2 …）。
+4. 每 4 次消除提速一级，下落节奏加快 10ms，下限 48ms。
+5. 沙粒融入顶部红色警戒线，或沙块出生点被持续堵住，游戏结束。
+
+## 文件结构
+
+```
+├── index.html / vite.config.ts / tsconfig.json / package.json
+├── src/
+│   ├── main.tsx / App.tsx / index.css     ← React UI 外壳
+│   ├── game/                              ← 7 个 ESM 引擎（逻辑零改动）
+│   └── drop-in/                           ← md3e-try 第 42 轮终态 44 文件（零改动）
+├── legacy/sandtrix/                       ← 原版 11 文件（含 README / css / 8 个 js）
+├── public/sandtrix-source.zip             ← 构建期生成的源码包
+├── scripts/verify.mjs / build-archive.mjs
+└── docs/MIGRATION.md                      ← 逐文件迁移与验证记录
+```
+
+## 边界（如实说明）
+
+- **游戏逻辑未做增强**：形状库、沙粒物理、消除判定、计分、音效合成全部原样；改动集中在模块形态与 UI。
+- **Tailwind 是宿主条件**：drop-in 组件用原子类表达布局，本仓已装 v4 并由 `@tailwindcss/vite` 扫描生成；若把 `src/drop-in/` 再搬去别的项目，需同样提供 Tailwind。
+- **图标为展示层装饰**：来自 drop-in 官方 Material Symbols 内联数据，不参与 AOSP 取值考据。
+- **最高分 / 静音** 仍走 `localStorage`（`sandtrix.best` / `sandtrix.muted`），与原版一致。
