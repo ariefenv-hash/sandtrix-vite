@@ -53,5 +53,14 @@
     CLEAR_CHECK_MS: 120,     // 判定节流间隔
     CLEAR_STABLE_FRAMES: 3,  // 沙堆连续静止帧数，避免流动中误判
     COMBO_EXTEND_MS: 900,    // 每次连消额外延长的窗口（原版「每次加连都延长时限」）
-    SHOW_GHOST: true         // 落点阴影
+    SHOW_GHOST: true,        // 落点阴影
+
+    /* ---- 第 3 轮：体验增强（不触碰横贯判定） ---- */
+    USE_7BAG: true,          // 7-bag 形状袋，避免长时间不出某形状（可切回纯随机）
+    KEY_DAS_MS: 150,         // 按住左右键后，开始连发的延迟（Delayed Auto Shift）
+    KEY_ARR_MS: 45,          // 连发间隔（Auto Repeat Rate）
+    HOLD_ENABLED: true,      // 暂存一块（C / Shift）
+    NEAR_SPAN_COLS: 6,       // 距横贯还剩几列时进入「临界」脉冲提示
+    MILESTONE_FIRST_SPAN: true,   // 里程碑 toast 总开关
+    REDUCED_MOTION: false    // 强制减弱动效（也可跟随系统 prefers-reduced-motion）
   };

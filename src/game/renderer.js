@@ -139,17 +139,26 @@ import { Piece } from './piece.js';
     if (prog.pct > 0) {
       var pIdx = (prog.colorIdx || 1) - 1;
       var pc = colors[pIdx] ? colors[pIdx].rgb : [120, 165, 255];
+      var near = !!extras.nearSpan && !extras.reducedMotion;
+      var pulse = near ? 0.72 + 0.28 * Math.sin(extras.time * 0.018) : 1;
       var pGrad = ctx.createLinearGradient(R.PAD, 0, R.PAD + bw, 0);
-      pGrad.addColorStop(0, 'rgba(' + pc[0] + ',' + pc[1] + ',' + pc[2] + ',0.95)');
-      pGrad.addColorStop(1, 'rgba(' + pc[0] + ',' + pc[1] + ',' + pc[2] + ',0.42)');
+      pGrad.addColorStop(0, 'rgba(' + pc[0] + ',' + pc[1] + ',' + pc[2] + ',' + (0.95 * pulse).toFixed(3) + ')');
+      pGrad.addColorStop(1, 'rgba(' + pc[0] + ',' + pc[1] + ',' + pc[2] + ',' + (0.42 * pulse).toFixed(3) + ')');
       ctx.fillStyle = pGrad;
       ctx.fillRect(R.PAD, gy - 8, bw * Math.min(1, prog.pct), 8);
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.9 * pulse).toFixed(3) + ')';
       ctx.fillRect(Math.max(R.PAD, R.PAD + bw * Math.min(1, prog.pct) - 2), gy - 10, 2, 12);
+      if (near) {                       // 差几列就横贯时，末端光柱加粗提示
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.35 * pulse).toFixed(3) + ')';
+        ctx.fillRect(R.PAD + bw * Math.min(1, prog.pct), gy - 9, 3, 10);
+      }
     }
 
-    // 左右墙标记：横贯带必须接通的两端；达标时高亮
-    var wallAlpha = prog.pct >= 1 ? 'rgba(255,255,255,0.95)' : 'rgba(120,165,255,0.38)';
+    // 左右墙标记：横贯带必须接通的两端；达标 / 临界时高亮
+    var nearWall = !!extras.nearSpan && !extras.reducedMotion;
+    var wallPulse = nearWall ? 0.55 + 0.45 * Math.abs(Math.sin(extras.time * 0.012)) : 0.38;
+    var wallAlpha = prog.pct >= 1 ? 'rgba(255,255,255,0.95)'
+      : 'rgba(120,165,255,' + wallPulse.toFixed(3) + ')';
     ctx.fillStyle = wallAlpha;
     ctx.fillRect(R.PAD - 6, R.PAD, 3, R.ROWS * R.CELL);
     ctx.fillRect(R.PAD + bw + 3, R.PAD, 3, R.ROWS * R.CELL);
@@ -165,6 +174,18 @@ import { Piece } from './piece.js';
     ctx.lineTo(R.PAD + R.COLS * R.CELL, dy);
     ctx.stroke();
     ctx.setLineDash([]);
+
+    // 第 3 轮：沙堆逼近警戒区时，顶部叠一层红色晕影（减弱动效时只留静态淡光）
+    var dr = extras.dangerRatio || 0;
+    if (dr > 0.55) {
+      var intensity = Math.min(1, (dr - 0.55) / 0.45);
+      var breathe = extras.reducedMotion ? 1 : 0.7 + 0.3 * Math.sin(extras.time * 0.006);
+      var vg = ctx.createLinearGradient(0, R.PAD, 0, R.PAD + R.ROWS * R.CELL * 0.34);
+      vg.addColorStop(0, 'rgba(255,92,110,' + (0.2 * intensity * breathe).toFixed(3) + ')');
+      vg.addColorStop(1, 'rgba(255,92,110,0)');
+      ctx.fillStyle = vg;
+      ctx.fillRect(R.PAD, R.PAD, R.COLS * R.CELL, R.ROWS * R.CELL * 0.34);
+    }
   }
 
   export const Renderer = { create: create, render: render };

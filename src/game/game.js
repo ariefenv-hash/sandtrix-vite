@@ -5,7 +5,7 @@ import { Piece } from './piece.js';
 import { FX } from './particles.js';
 import { AudioFX } from './audio.js';
 /* ============================================================
- * 游戏核心 - 状态机 / 重力节奏 / 横贯消除（第 2 轮修正） / 连锁计分 / 升速
+ * 游戏核心 - 状态机 / 重力节奏 / 横贯消除（第 2 轮） / 7-bag·暂存·里程碑（第 3 轮） / 连锁计分 / 升速
  * 状态: menu(沙漏演示) -> playing -> paused / over
  * ============================================================ */
   var COLS = CFG.COLS;
@@ -13,6 +13,40 @@ import { AudioFX } from './audio.js';
 
   function randShape() { return (Math.random() * CFG.SHAPES.length) | 0; }
   function randColor() { return (Math.random() * CFG.COLORS.length) | 0; }
+
+  /* 第 3 轮：7-bag 形状袋（可切回纯随机），避免长时间不出某形状 */
+  function nextShapeFrom(G) {
+    if (!G.useBag) return randShape();
+    if (!G.bag.length) {
+      var arr = [];
+      for (var i = 0; i < CFG.SHAPES.length; i++) arr.push(i);
+      for (var j = arr.length - 1; j > 0; j--) {
+        var k = (Math.random() * (j + 1)) | 0;
+        var t = arr[j]; arr[j] = arr[k]; arr[k] = t;
+      }
+      G.bag = arr;
+    }
+    return G.bag.pop();
+  }
+
+  var EMPTY_LIFETIME = { games: 0, clears: 0, grains: 0, bestCombo: 0, bestScore: 0, bestBand: 0 };
+  function loadLifetime() {
+    try {
+      var v = JSON.parse(localStorage.getItem('sandtrix.lifetime') || 'null');
+      if (!v || typeof v !== 'object') return Object.assign({}, EMPTY_LIFETIME);
+      return Object.assign({}, EMPTY_LIFETIME, v);
+    } catch (e) { return Object.assign({}, EMPTY_LIFETIME); }
+  }
+  function saveLifetime(v) {
+    try { localStorage.setItem('sandtrix.lifetime', JSON.stringify(v)); } catch (e) {}
+  }
+
+  function unlock(G, id, title, desc) {
+    if (!CFG.MILESTONE_FIRST_SPAN || G.milestones[id]) return;
+    G.milestones[id] = 1;
+    AudioFX.milestone();
+    if (G.hooks.onMilestone) G.hooks.onMilestone({ id: id, title: title, desc: desc });
+  }
 
   function loadBest() {
     try { return parseInt(localStorage.getItem('sandtrix.best') || '0', 10) || 0; }
@@ -46,6 +80,14 @@ import { AudioFX } from './audio.js';
       stableFrames: 0,
       progress: { pct: 0, size: 0, colorIdx: 0, maxC: -1, minSize: CFG.CLEAR_MIN_GRAINS },
       stats: { total: 0, largest: 0, maxCombo: 0, grains: 0 },
+      useBag: CFG.USE_7BAG,
+      bag: [],
+      holdShape: null,
+      holdColor: 0,
+      canHold: true,
+      milestones: {},
+      nearSpanFired: false,
+      lifetime: loadLifetime(),
       hooks: hooks || {}
     };
   }
@@ -75,7 +117,15 @@ import { AudioFX } from './audio.js';
     G.stableFrames = 0;
     G.progress = { pct: 0, size: 0, colorIdx: 0, maxC: -1, minSize: CFG.CLEAR_MIN_GRAINS };
     G.stats = { total: 0, largest: 0, maxCombo: 0, grains: 0 };
-    G.nextShape = randShape();
+    G.useBag = CFG.USE_7BAG;
+    G.bag = [];
+    G.holdShape = null;
+    G.holdColor = 0;
+    G.canHold = true;
+    G.milestones = {};
+    G.nearSpanFired = false;
+    G.lifetime = loadLifetime();
+    G.nextShape = nextShapeFrom(G);
     G.nextColor = randColor();
     FX.clearAll();
     spawnPiece(G);
@@ -83,13 +133,47 @@ import { AudioFX } from './audio.js';
   }
 
   function spawnPiece(G) {
-    var p = Piece.spawn(G.grid, G.nextColor, G.nextShape);
+    var shapeIdx = G.nextShape, colorIdx = G.nextColor;
+    var p = Piece.spawn(G.grid, colorIdx, shapeIdx);
     if (!p) { G.piece = null; return false; }   // 出生点被闪光颗粒暂时堵住
+    p.shapeIdx = shapeIdx;                       // 供暂存槽回读形状
     G.piece = p;
+    G.canHold = true;
     G.gravAcc = 0;
     G.spawnWait = 0;
-    G.nextShape = randShape();
+    G.nextShape = nextShapeFrom(G);
     G.nextColor = randColor();
+    if (G.hooks.onSpawn) G.hooks.onSpawn(G);
+    return true;
+  }
+
+  /* 第 3 轮：暂存一块（C / Shift），每块落地前只能换一次 */
+  function hold(G) {
+    if (!CFG.HOLD_ENABLED || G.state !== 'playing' || !G.canHold || !G.piece) return false;
+    var cur = G.piece;
+    var prevHoldShape = G.holdShape, prevHoldColor = G.holdColor;
+    var nextShape, nextColor;
+    if (G.holdShape === null) {
+      G.holdShape = cur.shapeIdx; G.holdColor = cur.colorIdx;
+      nextShape = G.nextShape; nextColor = G.nextColor;
+      G.nextShape = nextShapeFrom(G); G.nextColor = randColor();
+    } else {
+      G.holdShape = cur.shapeIdx; G.holdColor = cur.colorIdx;
+      nextShape = prevHoldShape; nextColor = prevHoldColor;
+    }
+    var np = Piece.spawn(G.grid, nextColor, nextShape);
+    if (!np) {                                    // 出生点被堵，完整回滚
+      G.holdShape = prevHoldShape; G.holdColor = prevHoldColor;
+      if (prevHoldShape === null) { G.nextShape = nextShape; G.nextColor = nextColor; }
+      return false;
+    }
+    np.shapeIdx = nextShape;
+    G.piece = np;
+    G.canHold = false;
+    G.gravAcc = 0;
+    G.spawnWait = 0;
+    AudioFX.hold();
+    if (G.hooks.onHold) G.hooks.onHold(G);
     if (G.hooks.onSpawn) G.hooks.onSpawn(G);
     return true;
   }
@@ -201,6 +285,14 @@ import { AudioFX } from './audio.js';
     if (G.hooks.onCombo) G.hooks.onCombo(G.combo);
     if (G.hooks.onClear) G.hooks.onClear(G.stats);
 
+    /* 里程碑：只在本局内播报一次，不写盘、不改分数 */
+    if (G.stats.total === 1) unlock(G, 'first_span', '第一道横贯', '同色沙带接通了左右墙');
+    if (G.combo >= 3) unlock(G, 'combo3', '连锁 x3', '6 秒内连成三道横贯');
+    if (G.stats.largest >= 100) unlock(G, 'band100', '百粒长带', '单带超过 100 粒沙');
+    if (G.stats.largest >= 200) unlock(G, 'band200', '沙之山脉', '单带超过 200 粒沙');
+    if (G.stats.total >= 10) unlock(G, 'clears10', '十度横贯', '本局已消除 10 次');
+    if (G.score >= 5000) unlock(G, 'score5000', '五千分', '单局得分突破 5000');
+
     G.clears += clusters.length;
     while (G.clears >= CFG.CLEARS_PER_LEVEL) {
       G.clears -= CFG.CLEARS_PER_LEVEL;
@@ -210,11 +302,20 @@ import { AudioFX } from './audio.js';
       FX.addText(COLS * CELL / 2, ROWS * CELL * 0.4, '提速! Lv.' + G.level, [255, 200, 120], 18);
       if (G.hooks.onLevel) G.hooks.onLevel(G);
     }
+    if (G.level >= 5) unlock(G, 'level5', 'Lv.5', '下落节奏已提速五级');
   }
 
   function gameOver(G) {
     G.state = 'over';
     saveBest(G.best);
+    var L = G.lifetime;
+    L.games += 1;
+    L.clears += G.stats.total;
+    L.grains += G.stats.grains;
+    if (G.stats.maxCombo > L.bestCombo) L.bestCombo = G.stats.maxCombo;
+    if (G.score > L.bestScore) L.bestScore = G.score;
+    if (G.stats.largest > L.bestBand) L.bestBand = G.stats.largest;
+    saveLifetime(L);
     AudioFX.over();
     addShake(G, 9);
     if (G.hooks.onOver) G.hooks.onOver(G);
@@ -282,6 +383,14 @@ import { AudioFX } from './audio.js';
         diagonal: CFG.CLEAR_DIAGONAL
       });
       G.progress = res.progress;
+      var nearPct = (COLS - CFG.NEAR_SPAN_COLS) / COLS;
+      if (res.progress.pct >= nearPct && res.progress.pct < 1 && !G.nearSpanFired) {
+        G.nearSpanFired = true;
+        AudioFX.nearSpan();
+        if (G.hooks.onNearSpan) G.hooks.onNearSpan(res.progress);
+      } else if (res.progress.pct < nearPct || res.progress.pct >= 1) {
+        G.nearSpanFired = false;
+      }
       if (G.stableFrames >= CFG.CLEAR_STABLE_FRAMES && res.clusters.length) {
         checkClears(G, res);
       }
@@ -340,6 +449,7 @@ import { AudioFX } from './audio.js';
     move: move,
     rotate: rotate,
     hardDrop: hardDrop,
+    hold: hold,
     pause: pause,
     resume: resume
   };

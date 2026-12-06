@@ -65,3 +65,25 @@ Sun、Moon、Palette、RotateCcw、Keyboard、ChevronLeft/Right、Bolt、Star、
 `relax` 返回移动颗粒数）、`game.js`（稳定帧判定 / 连消延长 / 统计）、
 `renderer.js`（落点阴影 / 进度光带 / 左右墙标记）、`src/App.tsx`（HUD / 调参 /
 规则文案 / 调试句柄）、`src/index.css`。`src/drop-in/` **仍零改动**。
+
+---
+
+# 第 3 轮 · 全面体验增强
+
+用户指令「全面增强体验」。本轮**不触碰第 2 轮的横贯判定**（`src/game/grid.js` 零改动），
+也不触碰 `src/drop-in/`（44 文件仍零改动），集中在输入、随机、节奏、反馈与数据层。
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/game/config.js` | 新增 `USE_7BAG` / `KEY_DAS_MS` / `KEY_ARR_MS` / `HOLD_ENABLED` / `NEAR_SPAN_COLS` / `MILESTONE_FIRST_SPAN` / `REDUCED_MOTION` |
+| `src/game/game.js` | 7-bag `nextShapeFrom()`、`hold()` 暂存、里程碑 `unlock()`、生涯统计 `loadLifetime/saveLifetime()`、临界 `onNearSpan` hook；`gameOver()` 累加生涯 |
+| `src/game/audio.js` | 追加 `start` / `hold` / `swipe` / `nearSpan` / `milestone` / `danger` 六个合成音，原有 7 个方法签名与音色零改动 |
+| `src/game/renderer.js` | 进度光带临界脉冲、左右墙闪烁、沙堆警戒晕影 |
+| `src/App.tsx` | 偏好持久化、三档难度、暂存槽、DAS/ARR、滑动手势、可见性暂停、引导提示、里程碑 toast、临界浮条、生涯结算、aria-live、减弱动效 |
+| `src/index.css` | 上述 UI 的样式与动效降级规则 |
+
+**过程中修掉一个真 bug**：手势初版只要鼠标悬停经过棋盘就会把沙块推走（未按下也响应
+`pointermove`）。加 `active` 门控后修复，并在浏览器实证里加「悬停不误移动方块」回归断言。
+
+验证从 39 断言扩到 **56 断言全绿**；静态闸门新增 R3 文件级断言。详见
+`docs/R3-EXPERIENCE.md` 与 `docs/VERIFY.md`。

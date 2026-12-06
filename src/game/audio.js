@@ -86,5 +86,25 @@
     over: function () {
       var seq = [392, 311, 262, 196];
       for (var i = 0; i < seq.length; i++) tone(seq[i], 0.32, { type: 'sawtooth', delay: i * 0.17, vol: 0.1 });
-    }
+    },
+
+    /* ---- 第 3 轮：体验反馈音（全部沿用同一 WebAudio 合成器，无外部文件） ---- */
+    start: function () {
+      var seq = [392, 523, 659];
+      for (var i = 0; i < seq.length; i++) tone(seq[i], 0.11, { type: 'triangle', delay: i * 0.055, vol: 0.09 });
+    },
+    hold: function () {
+      tone(480, 0.07, { type: 'triangle', slideTo: 300, vol: 0.09 });
+      tone(240, 0.1, { type: 'sine', delay: 0.05, vol: 0.07 });
+    },
+    swipe: function () { tone(260, 0.035, { type: 'square', vol: 0.035 }); },
+    nearSpan: function () {
+      tone(660, 0.07, { type: 'sine', vol: 0.055 });
+      tone(880, 0.09, { type: 'sine', delay: 0.09, vol: 0.045 });
+    },
+    milestone: function () {
+      var seq = [523, 659, 784, 1047];
+      for (var i = 0; i < seq.length; i++) tone(seq[i], 0.16, { type: 'triangle', delay: i * 0.065, vol: 0.085 });
+    },
+    danger: function () { tone(110, 0.16, { type: 'sine', slideTo: 72, vol: 0.055 }); }
   };

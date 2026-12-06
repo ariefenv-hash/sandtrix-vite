@@ -18,15 +18,15 @@
       "k": "drop-in 图标 / 加载指示器 SVG",
       "ok": true,
       "extra": {
-        "svg": 26
+        "svg": 35
       }
     },
     {
-      "k": "4 条 Expressive 滑块",
+      "k": "5 条 Expressive 滑块",
       "ok": true
     },
     {
-      "k": "3 枚 Expressive 开关",
+      "k": "5 枚 Expressive 开关",
       "ok": true
     },
     {
@@ -257,14 +257,139 @@
       "extra": {
         "errs3": []
       }
+    },
+    {
+      "k": "暂存槽 canvas 就位",
+      "ok": true
+    },
+    {
+      "k": "难度预设 3 档",
+      "ok": true
+    },
+    {
+      "k": "aria-live 播报区",
+      "ok": true
+    },
+    {
+      "k": "引导提示条出现",
+      "ok": true
+    },
+    {
+      "k": "C 键暂存生效",
+      "ok": true,
+      "extra": {
+        "shape": 7,
+        "canHold": false
+      }
+    },
+    {
+      "k": "同一块只能暂存一次",
+      "ok": true,
+      "extra": {
+        "hold1": 7,
+        "hold2": 7
+      }
+    },
+    {
+      "k": "难度预设写入 CFG",
+      "ok": true,
+      "extra": {
+        "g": 95,
+        "step": 14
+      }
+    },
+    {
+      "k": "7-bag 开关写入 CFG",
+      "ok": true,
+      "extra": {
+        "from": true,
+        "to": false
+      }
+    },
+    {
+      "k": "减弱动效生效",
+      "ok": true
+    },
+    {
+      "k": "偏好已持久化",
+      "ok": true,
+      "extra": {
+        "len": 105
+      }
+    },
+    {
+      "k": "DAS/ARR 按住连发",
+      "ok": true,
+      "extra": {
+        "from": 26,
+        "to": 20
+      }
+    },
+    {
+      "k": "悬停不误移动方块",
+      "ok": true,
+      "extra": {
+        "from": 20,
+        "hover": 20
+      }
+    },
+    {
+      "k": "棋盘右滑手势移动",
+      "ok": true,
+      "extra": {
+        "from": 20,
+        "to": 23,
+        "box": {
+          "x": 290.515625,
+          "y": 0.25
+        }
+      }
+    },
+    {
+      "k": "生涯统计字段就位",
+      "ok": true,
+      "extra": {
+        "games": 0,
+        "clears": 0,
+        "grains": 0,
+        "bestCombo": 0,
+        "bestScore": 0,
+        "bestBand": 0
+      }
+    },
+    {
+      "k": "横贯临界提示出现",
+      "ok": true,
+      "extra": {
+        "text": [
+          " 还差 5 列就横贯！"
+        ]
+      }
+    },
+    {
+      "k": "首次横贯里程碑 toast",
+      "ok": true,
+      "extra": {
+        "toastTexts": [
+          "第一道横贯同色沙带接通了左右墙"
+        ]
+      }
+    },
+    {
+      "k": "体验页零 JS 错误",
+      "ok": true,
+      "extra": {
+        "errs4": []
+      }
     }
   ],
   "errors": [],
   "shots": [
     "/data/workspace/r46/shots/sandtrix-desktop.png",
     "/data/workspace/r46/shots/sandtrix-mobile.png",
-    "/data/workspace/r46/shots/sandtrix-spanning.png"
+    "/data/workspace/r46/shots/sandtrix-spanning.png",
+    "/data/workspace/r46/shots/sandtrix-r3-enhanced.png"
   ],
   "ok": true,
-  "checkedAt": "2026-12-06T07:50:25.028Z"
+  "checkedAt": "2026-12-06T08:33:30.177Z"
 }

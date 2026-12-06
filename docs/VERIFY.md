@@ -10,7 +10,7 @@
 
 ## 浏览器实证（Chrome 153 + Playwright，`docs/verify-browser.json`）
 
-**39 断言全绿**，含：
+**56 断言全绿**，含：
 
 - 画布 452×708（52×84 网格 ×8 + PAD），沙漏演示逐像素渲染 320,016 非空像素
 - drop-in 渲染：23 个 SVG（图标 + 7 形 Morph 加载指示器）、3 条 `role=slider`、2 枚 `role=switch`、4 枚色卡
@@ -37,14 +37,38 @@
 静态闸门另增 5 项规则断言：`analyze` 导出 / 旧 `findBottomClusters` 实现清零 /
 `CFG` 第 2 轮参数 / 稳定帧 / 落地不再直判。完整根因与规则来源见 `docs/R2-FIX.md`。
 
+### 第 3 轮体验断言（独立页面，17 项）
+
+| 断言 | 实测 |
+| --- | --- |
+| 5 条滑块 / 5 枚开关 / 3 档难度 | ✅ |
+| 暂存槽 canvas / aria-live / 引导提示条 | ✅ |
+| C 键暂存生效 | `{shape, canHold:false}` |
+| 同一块只能暂存一次 | 二次按 C 后 holdShape 不变 |
+| 难度预设写入 CFG | 极速 → `gravity 95 / step 14` |
+| 7-bag / 减弱动效开关写入 CFG | ✅ / `data-reduced=true` |
+| 偏好持久化 | `sandtrix.prefs` 含 `turbo` |
+| DAS/ARR 按住连发 | `col 26 → 20` |
+| **悬停不误移动方块** | `col 20 → 20`（bug 回归） |
+| 棋盘右滑手势 | `col 20 → 23` |
+| 生涯统计字段 | `{games, clears, grains, bestCombo, bestScore, bestBand}` |
+| 横贯临界提示 | 「还差 5 列就横贯！」 |
+| 首次横贯里程碑 toast | 「第一道横贯」 |
+| 体验页零 JS 错误 | ✅ |
+
+静态闸门另增 R3 文件级断言：`CFG` 7 项新参数、`game.js` 6 项能力、
+`audio.js` 6 个新音效、`renderer.js` 临界/晕影、`App.tsx` 10 项能力，
+以及「R3 不得回潮丢失 `Grid.analyze`」。详见 `docs/R3-EXPERIENCE.md`。
+
 截图：`docs/screenshots/sandtrix-dark-start.png`（初始暗色 + 开始弹层）、
 `sandtrix-dark-playing.png`、`sandtrix-desktop.png`、`sandtrix-mobile.png`、
-`sandtrix-spanning.png`（横贯判定回归）。
+`sandtrix-spanning.png`（横贯判定回归）、`sandtrix-r3-start.png` /
+`sandtrix-r3-playing.png` / `sandtrix-r3-enhanced.png`（第 3 轮 UI 与反馈）。
 
 ## 如实留口
 
-- 第 1 轮只改模块形态与 UI；第 2 轮改消除判定与辅助层（形状库 / 沙粒物理 /
-  音效 / 存档键仍原样），详见 `docs/R2-FIX.md`。
+- 第 1 轮只改模块形态与 UI；第 2 轮改消除判定；第 3 轮改输入 / 随机 / 反馈层。
+  **形状库、沙粒物理、存档键始终原样**，`grid.js` 第 3 轮零改动，详见 `docs/R2-FIX.md` / `docs/R3-EXPERIENCE.md`。
 - Tailwind v4 是 md3e drop-in 的宿主条件，本仓已提供；组件内 `dark:` 变体与原仓一致，
   本仓用 `.stx-card [class*="text-slate"]` 覆盖为 M3 主题变量（只作用于本仓卡片）。
 - `md3e-try` 仓本轮**零提交**，`src/drop-in/` 为其第 42 轮终态 44 文件的原样副本。

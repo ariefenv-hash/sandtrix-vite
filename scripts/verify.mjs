@@ -104,11 +104,32 @@ ok(/Grid\.analyze\(/.test(gameSrc) && /stableFrames/.test(gameSrc),
    'game.js 未走稳定帧 + 横贯判定');
 ok(!/checkClears\(G\);/.test(gameSrc), 'game.js 仍在落地瞬间直接判定消除');
 
+// ⑥ 第 3 轮体验增强：文件级闸门（不触碰 R2 判定）
+const cfg3 = readFileSync(join(ROOT, 'src/game/config.js'), 'utf8');
+const game3 = readFileSync(join(ROOT, 'src/game/game.js'), 'utf8');
+const audio3 = readFileSync(join(ROOT, 'src/game/audio.js'), 'utf8');
+const rend3 = readFileSync(join(ROOT, 'src/game/renderer.js'), 'utf8');
+for (const k of ['USE_7BAG','KEY_DAS_MS','KEY_ARR_MS','HOLD_ENABLED','NEAR_SPAN_COLS','REDUCED_MOTION']) {
+  ok(cfg3.includes(k), 'config.js 缺 R3 参数 ' + k);
+}
+for (const k of ['nextShapeFrom','function hold','loadLifetime','function unlock','onMilestone','onNearSpan']) {
+  ok(game3.includes(k), 'game.js 缺 R3 能力 ' + k);
+}
+for (const k of ['start:','hold:','swipe:','nearSpan:','milestone:','danger:']) {
+  ok(audio3.includes(k), 'audio.js 缺 R3 音效 ' + k);
+}
+ok(rend3.includes('nearSpan') && rend3.includes('dangerRatio'), 'renderer.js 缺临界/警戒增强');
+ok(/export const Grid[\s\S]*analyze: analyze/.test(gridSrc), 'R3 回潮：grid.js 横贯分析丢失');
+
 // ⑥ App.tsx 确实消费了 drop-in 组件
 const app = readFileSync(join(ROOT, 'src/App.tsx'), 'utf8');
 for (const k of ['AospRippleSurface', 'AospExpressiveSlider', 'AospExpressiveSwitch',
                  'M3LoadingIndicator', 'buildM3Theme', './drop-in/icons']) {
   ok(app.includes(k), 'App.tsx 未使用 ' + k);
+}
+for (const k of ['drawHold','DIFFICULTIES','onMilestone','onNearSpan','visibilitychange',
+                 'pointermove','aria-live','savePrefs','startRepeat','TIPS']) {
+  ok(app.includes(k), 'App.tsx 缺 R3 能力 ' + k);
 }
 
 if (errors.length) {
