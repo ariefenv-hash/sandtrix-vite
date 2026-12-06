@@ -1,0 +1,24 @@
+{
+  "name": "sandtrix-vite",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "流沙方块 SandTrix · Vite + M3 Expressive drop-in 重制 UI",
+  "scripts": {
+    "dev": "vite --port 3000 --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --port 3000 --host",
+    "lint": "tsc --noEmit",
+    "verify": "node src/drop-in/verify.mjs && node scripts/verify.mjs",
+    "archive": "node scripts/build-archive.mjs",
+    "prebuild": "npm run verify && npm run archive"
+  },
+  "dependencies": { "react": "19.3.1", "react-dom": "19.3.1" },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@vitejs/plugin-react": "6.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
+  }
+}

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>流沙方块 · SandTrix</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <header id="masthead">
+      <h1 class="title">流沙方块</h1>
+      <p class="subtitle">SAND·TRIX — 会流动坍塌的俄罗斯方块</p>
+    </header>
+
+    <section id="hud">
+      <div class="chip chip-score">
+        <span class="chip-label">得分</span>
+        <span class="chip-value" id="score">0</span>
+      </div>
+      <div class="chip">
+        <span class="chip-label">最佳</span>
+        <span class="chip-value" id="best">0</span>
+      </div>
+      <div class="chip">
+        <span class="chip-label">速度</span>
+        <span class="chip-value" id="level">Lv.1</span>
+      </div>
+      <div class="chip chip-combo" id="combo-chip">
+        <span class="chip-label">连锁</span>
+        <span class="chip-value" id="combo">—</span>
+      </div>
+    </section>
+
+    <section id="stage">
+      <div id="board-wrap">
+        <canvas id="board"></canvas>
+        <div id="overlay">
+          <div id="overlay-content"></div>
+        </div>
+      </div>
+
+      <aside id="side">
+        <div class="panel">
+          <h3>下一块</h3>
+          <canvas id="next-canvas" width="96" height="72"></canvas>
+        </div>
+        <div class="panel">
+          <h3>控制台</h3>
+          <div class="control-buttons">
+            <button id="btn-pause" class="btn">暂停 (P)</button>
+            <button id="btn-sound" class="btn">音效: 开 (M)</button>
+            <button id="btn-restart" class="btn">重开 (R)</button>
+          </div>
+          <ul class="legend">
+            <li><span class="kbd">←</span><span class="kbd">→</span> 移动</li>
+            <li><span class="kbd">↑</span> 旋转</li>
+            <li><span class="kbd">↓</span> 加速下坠</li>
+            <li><span class="kbd">空格</span> 直落</li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+
+    <section id="touch-controls">
+      <button id="t-left" class="t-btn">←</button>
+      <button id="t-rot" class="t-btn">旋转</button>
+      <button id="t-right" class="t-btn">→</button>
+      <button id="t-down" class="t-btn">加速</button>
+      <button id="t-drop" class="t-btn">直落</button>
+    </section>
+
+    <footer id="foot">
+      <p>同色沙粒连到底部发光线即整簇消除 · 连锁有倍率 · 沙粒会真实流动坍塌</p>
+    </footer>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/grid.js"></script>
+  <script src="js/piece.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

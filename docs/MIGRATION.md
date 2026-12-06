@@ -1,0 +1,51 @@
+# 第 1 轮 · SandTrix → Vite + M3 Expressive 迁移记录
+
+## 输入
+
+`/data/inputs/流沙方块-SandTrix.zip.txt` —— 实为 ZIP（文件头 `PK\x03\x04`，22,113 B），
+仅扩展名多了 `.txt`。去掉后缀后 `testzip()` 通过，含 11 文件（8 JS + 1 CSS + 1 HTML + 1 README），
+全部原封不动留档到 `legacy/sandtrix/`。
+
+## 逐文件迁移
+
+| 原文件 | 处置 | 变化 |
+| --- | --- | --- |
+| `js/config.js` | → `src/game/config.js` | 去 IIFE 外壳，`window.CFG` → `export const CFG`；**全部取值零改动** |
+| `js/audio.js` | → `src/game/audio.js` | `window.AudioFX` → `export const AudioFX`；`window.localStorage` → `localStorage`；WebAudio 合成逻辑零改动 |
+| `js/particles.js` | → `src/game/particles.js` | `window.FX` → `export const FX` |
+| `js/grid.js` | → `src/game/grid.js` | `import { CFG }`；`window.CFG/Grid` → 局部；元胞自动机零改动 |
+| `js/piece.js` | → `src/game/piece.js` | `import { CFG, Grid }`；旋转踢墙零改动 |
+| `js/renderer.js` | → `src/game/renderer.js` | `import { CFG }`；离屏 ImageData 渲染零改动 |
+| `js/game.js` | → `src/game/game.js` | `import { CFG, Grid, Piece, FX, AudioFX }`；状态机/计分/连锁零改动 |
+| `js/main.js` | **重写为 `src/App.tsx`** | 输入/HUD/弹层/主循环 React 化；`updateNextPreview()` 与 `hudCache` 思路逐行保留 |
+| `css/style.css` | **重写为 `src/index.css`** | 玻璃拟态/渐变 → M3 Expressive 动态取色大圆角，零 CSS 渐变 |
+| `index.html` | → 新 `index.html` | Vite 入口；原版留档 `legacy/` |
+
+转换由 `make_project.py` 脚本化执行（仅剥离 IIFE 外壳、替换 `window.` 前缀、补 import/export），
+转换后逐文件核对：7 个 `export const` 全在、`window.*` 残留 0、相对 import 闭合。
+
+## 组件迁移（未改动 md3e 仓）
+
+整目录复制 `ariefenv-hash/md3e-try` 的 `drop-in/`（第 42 轮终态，**44 文件**）到 `src/drop-in/`。
+包含该轮修好的宿主无关 `lib/publicPath.ts` 与随包零依赖自检 `verify.mjs`。
+**md3e 仓本身零提交**——这正是「迁移到 Vite 后再用组件」的目的。
+
+UI 实际消费：`buildM3Theme` / `hexToRgb01` / `AospRippleSurface` / `AospExpressiveSlider` /
+`AospExpressiveSwitch` / `M3LoadingIndicator` / `icons`（Play、Pause、Volume2、Sliders、
+Sun、Moon、Palette、RotateCcw、Keyboard、ChevronLeft/Right、Bolt、Star、X、Check、RefreshCw）。
+涟漪引擎、实时弹簧、7 形 Morph、HCT 取色均为组件自带底座。
+
+## 构建与验证
+
+- `npm run verify`：`node src/drop-in/verify.mjs`（43 文件 / 149 import / 39 导出 / 0 悬空）
+  + `node scripts/verify.mjs`（引擎闭合 / drop-in 44 / legacy 11 / 零模板残留）
+- `npm run lint`：`tsc --noEmit`
+- `npm run build`：`Vite` 产物 `dist/`（base `./`，子路径与本地静态服务均可直接打开）
+- Chrome + Playwright 浏览器实证：见 `docs/verify-browser.json`
+- `npm run archive`：`public/sandtrix-source.zip` 源码包，随 dist 一起部署
+
+## 如实留口
+
+- 游戏逻辑、形状库、配色、参数、音效、存档键全部原样；**本轮不是玩法增强轮**。
+- Tailwind v4 是 md3e drop-in 的唯一宿主条件，本仓已满足；再搬迁时需同样提供。
+- `legacy/` 保留原版 8 个经典脚本，供逐行对照「声明与实现一致」，不参与构建（tsconfig 已 exclude）。

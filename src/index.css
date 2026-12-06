@@ -1,0 +1,207 @@
+@import "tailwindcss";
+
+/* ============================================================
+ * 流沙方块 · Vite 重制版 UI
+ * 与原版 legacy/sandtrix/css/style.css 完全解耦：
+ * 颜色全部来自 M3 Expressive 动态取色（--m3-* 由 App.tsx 注入），
+ * 形状走大圆角 expressive 语汇，零 CSS 渐变、零外链字体。
+ * ============================================================ */
+:root {
+  font-family: system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  font-synthesis: none;
+  -webkit-tap-highlight-color: transparent;
+}
+html, body { height: 100%; margin: 0; }
+body { background: #10131c; }
+
+.stx-root {
+  min-height: 100vh;
+  background: var(--m3-surface);
+  color: var(--m3-on-surface);
+  transition: background-color 220ms ease, color 220ms ease;
+}
+.stx-shell {
+  width: 100%; max-width: 1120px; margin: 0 auto;
+  padding: 20px 16px 32px;
+  display: flex; flex-direction: column; gap: 16px;
+}
+
+/* ---------- 标题栏 ---------- */
+.stx-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.stx-brand { display: flex; align-items: center; gap: 14px; }
+.stx-brand-mark {
+  width: 54px; height: 54px; border-radius: 18px;
+  background: var(--m3-primary-container); color: var(--m3-on-primary-container);
+  display: flex; align-items: center; justify-content: center; flex: none;
+}
+.stx-title { font-size: 30px; font-weight: 800; letter-spacing: 4px; margin: 0; line-height: 1.15; }
+.stx-subtitle { margin: 4px 0 0; font-size: 12px; letter-spacing: 2px; color: var(--m3-on-surface-variant); }
+.stx-header-actions { display: flex; gap: 10px; }
+
+/* ---------- 通用涟漪按钮（children 被包在 z-10 层，需手动居中） ---------- */
+.stx-icon-btn {
+  width: 44px; height: 44px; border-radius: 16px;
+  background: var(--m3-surface-container-high); color: var(--m3-on-surface);
+  border: 1px solid var(--m3-outline-variant);
+  display: flex; align-items: center; justify-content: center;
+}
+.stx-icon-btn > div { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+
+.stx-primary-btn {
+  min-width: 190px; height: 52px; padding: 0 26px; border-radius: 999px;
+  background: var(--m3-primary); color: var(--m3-on-primary);
+  font-size: 16px; font-weight: 700; letter-spacing: 3px;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--m3-primary) 32%, transparent);
+}
+.stx-primary-btn > div {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; height: 100%;
+}
+.stx-action-btn {
+  flex: 1; height: 40px; border-radius: 14px;
+  background: var(--m3-secondary-container); color: var(--m3-on-secondary-container, var(--m3-on-surface));
+  font-size: 13px; font-weight: 600; letter-spacing: 1px;
+  border: 1px solid var(--m3-outline-variant);
+}
+.stx-action-btn > div {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; height: 100%;
+}
+
+/* ---------- HUD ---------- */
+.stx-hud { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.stx-chip {
+  min-width: 104px; padding: 10px 16px; border-radius: 18px;
+  background: var(--m3-surface-container); border: 1px solid var(--m3-outline-variant);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.stx-chip-label { font-size: 11px; letter-spacing: 2px; color: var(--m3-on-surface-variant); }
+.stx-chip-value { font-size: 21px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.stx-score { color: var(--m3-primary); }
+.stx-state { font-size: 15px; }
+.stx-combo { opacity: .55; filter: saturate(.4); transition: transform 180ms ease, opacity 180ms ease; }
+.stx-combo.active {
+  opacity: 1; filter: none; transform: scale(1.05);
+  border-color: var(--m3-primary);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--m3-primary) 30%, transparent);
+}
+.stx-combo.active .stx-chip-value { color: var(--m3-primary); }
+
+/* ---------- 舞台 ---------- */
+.stx-stage { display: flex; gap: 16px; align-items: flex-start; justify-content: center; width: 100%; }
+.stx-board-card {
+  position: relative; flex: none; padding: 10px; border-radius: 28px;
+  background: var(--m3-surface-container-low); border: 1px solid var(--m3-outline-variant);
+  line-height: 0;
+}
+.stx-board {
+  display: block; image-rendering: pixelated; image-rendering: crisp-edges;
+  width: min(452px, calc(100vw - 60px)); height: auto; touch-action: none;
+  border-radius: 18px;
+}
+@media (min-width: 961px) {
+  .stx-board { height: min(700px, calc(100vh - 250px)); width: auto; min-height: 420px; }
+}
+
+/* ---------- 弹层 ---------- */
+.stx-overlay {
+  position: absolute; inset: 0; border-radius: 28px; z-index: 5; line-height: 1.5;
+  background: color-mix(in srgb, var(--m3-surface) 78%, transparent);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.stx-ov-card {
+  width: min(340px, 100%); padding: 24px 22px; border-radius: 28px;
+  background: var(--m3-surface-container-high); border: 1px solid var(--m3-outline-variant);
+  display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
+}
+.stx-ov-icon {
+  width: 52px; height: 52px; border-radius: 18px;
+  background: var(--m3-primary-container); color: var(--m3-on-primary-container);
+  display: flex; align-items: center; justify-content: center;
+}
+.stx-ov-title { margin: 0; font-size: 27px; font-weight: 800; letter-spacing: 4px; }
+.stx-ov-tag { margin: 0; font-size: 12.5px; letter-spacing: 1px; color: var(--m3-on-surface-variant); }
+.stx-ov-rules {
+  list-style: none; margin: 2px 0 4px; padding: 0; font-size: 13px; text-align: left;
+  display: flex; flex-direction: column; gap: 8px; color: var(--m3-on-surface);
+}
+.stx-ov-rules li { display: flex; align-items: center; gap: 8px; }
+.stx-ov-rules b { color: var(--m3-primary); }
+.stx-ov-score { margin: 0; font-size: 15px; }
+.stx-ov-score b { font-size: 32px; color: var(--m3-primary); margin-left: 6px; }
+.stx-ov-hint { margin: 0; font-size: 11px; color: var(--m3-on-surface-variant); }
+
+/* ---------- 侧栏 ---------- */
+.stx-side { width: 268px; flex: none; display: flex; flex-direction: column; gap: 12px; }
+.stx-card {
+  background: var(--m3-surface-container); border: 1px solid var(--m3-outline-variant);
+  border-radius: 24px; padding: 14px 16px;
+}
+.stx-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; color: var(--m3-on-surface-variant); }
+.stx-card-head h3 { margin: 0; font-size: 12px; font-weight: 650; letter-spacing: 3px; }
+.stx-card-badge { font-size: 10px; letter-spacing: 2px; padding: 2px 8px; border-radius: 999px; background: var(--m3-primary-container); color: var(--m3-on-primary-container); }
+.stx-card-note { margin: 0 0 12px; font-size: 11px; line-height: 1.6; color: var(--m3-on-surface-variant); }
+.stx-next {
+  display: block; margin: 0 auto; background: var(--m3-surface-container-low);
+  border: 1px solid var(--m3-outline-variant); border-radius: 14px; image-rendering: pixelated;
+}
+.stx-action-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.stx-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; }
+.stx-switch-label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.stx-seeds { display: flex; gap: 10px; }
+.stx-seed {
+  width: 38px; height: 38px; border-radius: 14px; color: #10131c;
+  border: 2px solid transparent; display: flex; align-items: center; justify-content: center;
+}
+.stx-seed > div { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.stx-seed.active { border-color: var(--m3-on-surface); box-shadow: 0 0 0 2px var(--m3-surface); }
+
+/* ---------- 触屏 ---------- */
+.stx-touch { display: none; width: 100%; max-width: 472px; margin: 0 auto; gap: 8px; justify-content: center; }
+@media (pointer: coarse) { .stx-touch { display: flex; } }
+.stx-touch.forced { display: flex; }
+.stx-t-wrap { flex: 1; }
+.stx-t-btn {
+  height: 52px; border-radius: 18px;
+  background: var(--m3-surface-container-high); color: var(--m3-on-surface);
+  border: 1px solid var(--m3-outline-variant); touch-action: none;
+  display: flex; align-items: center; justify-content: center;
+}
+.stx-t-btn > div { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+
+/* ---------- 页脚 / 关于 ---------- */
+.stx-foot { text-align: center; font-size: 11px; letter-spacing: 1px; color: var(--m3-on-surface-variant); }
+.stx-foot p { margin: 4px 0; }
+.stx-foot-meta { opacity: .82; }
+.stx-foot a { color: var(--m3-primary); margin-left: 6px; text-decoration: underline; }
+.stx-about-backdrop {
+  position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .55); backdrop-filter: blur(4px); padding: 20px;
+}
+.stx-about {
+  width: min(520px, 100%); max-height: 80vh; overflow: auto; padding: 20px 22px; border-radius: 28px;
+  background: var(--m3-surface-container-high); border: 1px solid var(--m3-outline-variant);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+}
+.stx-about-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.9; }
+.stx-about-list li { margin-bottom: 6px; }
+.stx-about-list b { color: var(--m3-primary); }
+.stx-about code { font-size: 12px; background: var(--m3-surface-container); padding: 1px 5px; border-radius: 6px; }
+
+/* ---------- 窄屏 ---------- */
+@media (max-width: 960px) {
+  .stx-stage { flex-direction: column; align-items: center; }
+  .stx-side { width: min(472px, 100%); }
+  .stx-title { font-size: 24px; letter-spacing: 2px; }
+  .stx-board { width: min(452px, calc(100vw - 60px)); height: auto; }
+}
+
+/* ------------------------------------------------------------
+ * drop-in 的 Expressive 滑块用 Tailwind `dark:` 变体（跟随系统偏好），
+ * 与本仓由 buildM3Theme 注入的主题不同源。统一改由 --m3-* 驱动，
+ * 保证明暗两态下标签与数值都有可读对比度（仅作用于本仓卡片内）。
+ * ------------------------------------------------------------ */
+.stx-card [class*="text-slate"] { color: var(--m3-on-surface) !important; }
+.stx-card .tabular-nums { color: var(--m3-primary) !important; }
