@@ -278,7 +278,7 @@
       "k": "C 键暂存生效",
       "ok": true,
       "extra": {
-        "shape": 7,
+        "shape": 0,
         "canHold": false
       }
     },
@@ -286,8 +286,8 @@
       "k": "同一块只能暂存一次",
       "ok": true,
       "extra": {
-        "hold1": 7,
-        "hold2": 7
+        "hold1": 0,
+        "hold2": 0
       }
     },
     {
@@ -322,23 +322,23 @@
       "ok": true,
       "extra": {
         "from": 26,
-        "to": 20
+        "to": 19
       }
     },
     {
       "k": "悬停不误移动方块",
       "ok": true,
       "extra": {
-        "from": 20,
-        "hover": 20
+        "from": 19,
+        "hover": 19
       }
     },
     {
       "k": "棋盘右滑手势移动",
       "ok": true,
       "extra": {
-        "from": 20,
-        "to": 23,
+        "from": 19,
+        "to": 22,
         "box": {
           "x": 290.515625,
           "y": 0.25
@@ -391,5 +391,5 @@
     "/data/workspace/r46/shots/sandtrix-r3-enhanced.png"
   ],
   "ok": true,
-  "checkedAt": "2026-12-06T08:33:30.177Z"
+  "checkedAt": "2026-12-06T08:38:52.333Z"
 }
