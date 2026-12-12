@@ -5,7 +5,8 @@ import { Piece } from './piece.js';
 import { FX } from './particles.js';
 import { AudioFX } from './audio.js';
 /* ============================================================
- * 游戏核心 - 状态机 / 重力节奏 / 横贯消除（第 2 轮） / 7-bag·暂存·里程碑（第 3 轮） / 连锁计分 / 升速
+ * 游戏核心 - 状态机 / 重力节奏 / 横贯消除（第 2 轮） / 7-bag·暂存·里程碑（第 3 轮）
+ * / 模式·Bot·预览队列·颜色偏置（第 5 轮） / 连锁计分 / 升速
  * 状态: menu(沙漏演示) -> playing -> paused / over
  * ============================================================ */
   var COLS = CFG.COLS;
@@ -41,6 +42,105 @@ import { AudioFX } from './audio.js';
     try { localStorage.setItem('sandtrix.lifetime', JSON.stringify(v)); } catch (e) {}
   }
 
+  /* ============================================================
+   * 第 5 轮：同主题 GitHub 项目创新点移植（只借鉴机制，不复制代码）
+   *  · Setrixtui：模式 / autoplay bot / 1~3 块预览 / 颜色重复偏置 / 高分榜
+   *  · sandtris.com sketch.js：dupChance
+   *  · ask-tao/sand-tetris-h5：旋转冷却
+   *  · 方块流沙：禅模式恒速不加速
+   * 逐条来源与实测见 docs/R5-GITHUB-INNOVATIONS.md
+   * ============================================================ */
+
+  /** 下一个块：形状走 7-bag，颜色按 DUP_CHANCE 有概率沿用上一块颜色 */
+  function nextBlockFrom(G) {
+    var shape = nextShapeFrom(G);
+    var color = (G.lastColor >= 0 && Math.random() < CFG.DUP_CHANCE)
+      ? G.lastColor : randColor();
+    G.lastColor = color;
+    return { shape: shape, color: color };
+  }
+  function fillQueue(G) {
+    G.nextQueue = [];
+    var cnt = Math.max(1, Math.min(3, CFG.NEXT_PREVIEW_COUNT | 0));
+    for (var i = 0; i < cnt; i++) G.nextQueue.push(nextBlockFrom(G));
+    syncNext(G);
+  }
+  function syncNext(G) {
+    if (!G.nextQueue.length) return;
+    G.nextShape = G.nextQueue[0].shape;
+    G.nextColor = G.nextQueue[0].color;
+  }
+  function consumeNext(G) {
+    var head = G.nextQueue.length ? G.nextQueue.shift()
+      : { shape: G.nextShape, color: G.nextColor };
+    G.nextQueue.push(nextBlockFrom(G));
+    syncNext(G);
+    return head;
+  }
+
+  function rotateCells(cells, times) {
+    var out = cells.map(function (xy) { return [xy[0], xy[1]]; });
+    for (var t = 0; t < times; t++) {
+      out = out.map(function (xy) { return [-xy[1], xy[0]]; });
+    }
+    return out;
+  }
+
+  /** Bot 落点评分：把同色块放到已有同色沙附近、靠墙、落得低
+      策略来源 Setrixtui src/autoplay.rs 的注释「place same-color pieces near
+      existing same-color sand to build horizontal color bands」 */
+  function evalPlacement(G, cells, col, row, colorId) {
+    var score = 0;
+    for (var k = 0; k < cells.length; k++) {
+      var c = col + cells[k][0], r = row + cells[k][1];
+      if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return -1e9;
+      var around = [[c - 1, r], [c + 1, r], [c, r + 1], [c, r - 1]];
+      for (var a = 0; a < around.length; a++) {
+        var ac = around[a][0], ar = around[a][1];
+        if (ac < 0 || ac >= COLS || ar < 0 || ar >= ROWS) continue;
+        if (G.grid.color[ar * COLS + ac] === colorId) score += 3.2;
+      }
+      if (c === 0 || c === COLS - 1) score += 4;
+      else if (c <= 2 || c >= COLS - 3) score += 1.5;
+      score += r * 0.08;
+    }
+    return score;
+  }
+
+  /** 枚举 (旋转 × 列) 的所有可达落点，执行评分最高的一个，然后硬降 */
+  function botStep(G) {
+    if (G.state !== 'playing' || !G.piece || !CFG.AUTOPLAY) return false;
+    var p = G.piece, best = null;
+    for (var rot = 0; rot < 4; rot++) {
+      var cells = rotateCells(p.cells, rot);
+      for (var col = -2; col < COLS + 1; col++) {
+        var row = p.row;
+        if (!Piece.canPlace(G.grid, cells, col, row)) continue;
+        while (Piece.canPlace(G.grid, cells, col, row + 1)) row++;
+        var sc = evalPlacement(G, cells, col, row, p.colorIdx + 1);
+        if (!best || sc > best.score) best = { score: sc, cells: cells, col: col, row: row };
+      }
+    }
+    if (!best) return false;
+    p.cells = best.cells; p.col = best.col; p.row = best.row;
+    hardDrop(G);
+    return true;
+  }
+
+  /** 禅模式：沙堆顶到警戒区不清场不判负，只削掉顶部若干行继续流动 */
+  function zenRelief(G) {
+    var limit = CFG.DANGER_ROWS + 4;
+    for (var r = 0; r < limit && r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        var i = r * COLS + c;
+        if (G.grid.clearing[i]) continue;
+        G.grid.color[i] = 0; G.grid.shade[i] = 0;
+      }
+    }
+    G.stableFrames = 0;
+    if (G.hooks.onZenRelief) G.hooks.onZenRelief(G);
+  }
+
   function unlock(G, id, title, desc) {
     if (!CFG.MILESTONE_FIRST_SPAN || G.milestones[id]) return;
     G.milestones[id] = 1;
@@ -57,12 +157,12 @@ import { AudioFX } from './audio.js';
   }
 
   function create(hooks) {
-    return {
+    var G = {
       state: 'menu',
       grid: Grid.create(),
       piece: null,
-      nextShape: randShape(),
-      nextColor: randColor(),
+      nextShape: 0,
+      nextColor: 0,
       score: 0,
       best: loadBest(),
       level: 1,
@@ -88,8 +188,19 @@ import { AudioFX } from './audio.js';
       milestones: {},
       nearSpanFired: false,
       lifetime: loadLifetime(),
+      mode: CFG.MODE,
+      modeElapsed: 0,
+      modeDone: false,
+      modeDoneAt: 0,
+      overReason: '',
+      nextQueue: [],
+      lastColor: -1,
+      botAcc: 0,
+      rotCd: 0,
       hooks: hooks || {}
     };
+    fillQueue(G);
+    return G;
   }
 
   function gravityFor(level) {
@@ -125,24 +236,35 @@ import { AudioFX } from './audio.js';
     G.milestones = {};
     G.nearSpanFired = false;
     G.lifetime = loadLifetime();
-    G.nextShape = nextShapeFrom(G);
-    G.nextColor = randColor();
+    G.mode = CFG.MODE;
+    G.modeElapsed = 0;
+    G.modeDone = false;
+    G.modeDoneAt = 0;
+    G.overReason = '';
+    G.lastColor = -1;
+    G.botAcc = 0;
+    G.rotCd = 0;
+    fillQueue(G);
     FX.clearAll();
     spawnPiece(G);
     G.state = 'playing';
   }
 
   function spawnPiece(G) {
-    var shapeIdx = G.nextShape, colorIdx = G.nextColor;
-    var p = Piece.spawn(G.grid, colorIdx, shapeIdx);
-    if (!p) { G.piece = null; return false; }   // 出生点被闪光颗粒暂时堵住
-    p.shapeIdx = shapeIdx;                       // 供暂存槽回读形状
+    var head = consumeNext(G);
+    var p = Piece.spawn(G.grid, head.color, head.shape);
+    if (!p) {                                    // 出生点被堵：把队头放回去，避免吞块
+      G.nextQueue.pop();
+      G.nextQueue.unshift(head);
+      syncNext(G);
+      G.piece = null;
+      return false;
+    }
+    p.shapeIdx = head.shape;                     // 供暂存槽回读形状
     G.piece = p;
     G.canHold = true;
     G.gravAcc = 0;
     G.spawnWait = 0;
-    G.nextShape = nextShapeFrom(G);
-    G.nextColor = randColor();
     if (G.hooks.onSpawn) G.hooks.onSpawn(G);
     return true;
   }
@@ -156,7 +278,7 @@ import { AudioFX } from './audio.js';
     if (G.holdShape === null) {
       G.holdShape = cur.shapeIdx; G.holdColor = cur.colorIdx;
       nextShape = G.nextShape; nextColor = G.nextColor;
-      G.nextShape = nextShapeFrom(G); G.nextColor = randColor();
+      consumeNext(G);
     } else {
       G.holdShape = cur.shapeIdx; G.holdColor = cur.colorIdx;
       nextShape = prevHoldShape; nextColor = prevHoldColor;
@@ -164,7 +286,11 @@ import { AudioFX } from './audio.js';
     var np = Piece.spawn(G.grid, nextColor, nextShape);
     if (!np) {                                    // 出生点被堵，完整回滚
       G.holdShape = prevHoldShape; G.holdColor = prevHoldColor;
-      if (prevHoldShape === null) { G.nextShape = nextShape; G.nextColor = nextColor; }
+      if (prevHoldShape === null) {
+        G.nextQueue.pop();
+        G.nextQueue.unshift({ shape: nextShape, color: nextColor });
+        syncNext(G);
+      }
       return false;
     }
     np.shapeIdx = nextShape;
@@ -191,7 +317,9 @@ import { AudioFX } from './audio.js';
 
   function rotate(G) {
     if (G.state !== 'playing' || !G.piece) return false;
+    if (G.rotCd > 0) return false;   // 第 5 轮：旋转冷却（ask-tao；Bot 不走 rotate）
     if (Piece.tryRotate(G.grid, G.piece)) {
+      G.rotCd = CFG.ROTATE_COOLDOWN_MS;
       AudioFX.rotate();
       return true;
     }
@@ -225,7 +353,10 @@ import { AudioFX } from './audio.js';
     AudioFX.land();
     addShake(G, 2.5);
     G.stableFrames = 0;   // 沙刚落地，等流沙静止再判定横贯
-    if (over) { gameOver(G); return; }
+    if (over) {
+      if (G.mode === 'zen') zenRelief(G);
+      else { gameOver(G, 'stack'); return; }
+    }
     if (!spawnPiece(G)) G.spawnWait = 0.0001;   // 进入出生宽限，update 中重试
   }
 
@@ -285,6 +416,14 @@ import { AudioFX } from './audio.js';
     if (G.hooks.onCombo) G.hooks.onCombo(G.combo);
     if (G.hooks.onClear) G.hooks.onClear(G.stats);
 
+    /* 第 5 轮：Clear40 模式——达到目标横贯数记一次「达标用时」，之后继续玩到堆满
+       （Setrixtui README: Once you reach N you keep playing until stack overflow） */
+    if (G.mode === 'clear40' && !G.modeDone && G.stats.total >= CFG.MODE_CLEAR_TARGET) {
+      G.modeDone = true;
+      G.modeDoneAt = G.modeElapsed;
+      if (G.hooks.onModeDone) G.hooks.onModeDone({ target: CFG.MODE_CLEAR_TARGET, ms: G.modeDoneAt });
+    }
+
     /* 里程碑：只在本局内播报一次，不写盘、不改分数 */
     if (G.stats.total === 1) unlock(G, 'first_span', '第一道横贯', '同色沙带接通了左右墙');
     if (G.combo >= 3) unlock(G, 'combo3', '连锁 x3', '6 秒内连成三道横贯');
@@ -305,8 +444,9 @@ import { AudioFX } from './audio.js';
     if (G.level >= 5) unlock(G, 'level5', 'Lv.5', '下落节奏已提速五级');
   }
 
-  function gameOver(G) {
+  function gameOver(G, reason) {
     G.state = 'over';
+    G.overReason = reason || 'stack';
     saveBest(G.best);
     var L = G.lifetime;
     L.games += 1;
@@ -359,6 +499,20 @@ import { AudioFX } from './audio.js';
     }
     if (G.state !== 'playing') return;
 
+    /* 第 5 轮：模式计时 / Bot / 旋转冷却 / 禅模式恒速 */
+    G.modeElapsed += dtMs;
+    if (G.rotCd > 0) G.rotCd = Math.max(0, G.rotCd - dtMs);
+    if (CFG.AUTOPLAY) {
+      G.botAcc += dtMs;
+      if (G.botAcc >= CFG.BOT_INTERVAL_MS) { G.botAcc = 0; botStep(G); }
+      if (G.state !== 'playing') return;
+    }
+    if (G.mode === 'timed' && G.modeElapsed >= CFG.MODE_TIME_LIMIT_MS) {
+      gameOver(G, 'timeup');
+      return;
+    }
+    if (G.mode === 'zen') { G.level = 1; G.gravMs = gravityFor(1); }
+
     // 连锁窗口倒计时
     if (G.combo > 0) {
       G.comboT -= dtMs;
@@ -402,8 +556,8 @@ import { AudioFX } from './audio.js';
       if (spawnPiece(G)) {
         // 成功恢复
       } else if (G.spawnWait > CFG.SPAWN_WAIT_MS) {
-        gameOver(G);
-        return;
+        if (G.mode === 'zen') { zenRelief(G); G.spawnWait = 0.0001; }
+        else { gameOver(G, 'spawn'); return; }
       }
     }
 
@@ -450,6 +604,8 @@ import { AudioFX } from './audio.js';
     rotate: rotate,
     hardDrop: hardDrop,
     hold: hold,
+    botStep: botStep,
+    refillQueue: fillQueue,
     pause: pause,
     resume: resume
   };

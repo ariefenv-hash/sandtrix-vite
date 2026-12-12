@@ -78,5 +78,31 @@
     SAND_SLIDE_MAX: 4,       // 单子步沿斜面最多连续滑落格数
     SAND_DEPTH_MAX: 12,      // 斜下低洼探测深度上限
     SAND_BACKFILL: true,     // 峭差回填：高列顶粒削向低列谷（理论最低点向上逆流）
-    SAND_SHOW_PROFILE: true  // 侧栏剖面图 / HUD 坡度诊断
+    SAND_SHOW_PROFILE: true, // 侧栏剖面图 / HUD 坡度诊断
+
+    /* ---- 第 5 轮：同主题 GitHub 项目创新点移植 ----
+     * 每项来源见 docs/R5-GITHUB-INNOVATIONS.md；只借鉴机制设计，不复制代码。 */
+    MODE: 'endless',          // endless | timed | clear40 | zen（Setrixtui: -m endless|timed|clear40）
+    MODE_TIME_LIMIT_MS: 180000,  // 限时模式 180s（Setrixtui: --time-limit 180）
+    MODE_CLEAR_TARGET: 40,       // 40 横贯目标（Setrixtui: --clear-lines 40）
+    NEXT_PREVIEW_COUNT: 1,       // 下 N 块预览 1~3（Setrixtui 按难度 1~3 / lishuceo 3 槽位）
+    AUTOPLAY: false,             // 自动演示 Bot（Setrixtui src/autoplay.rs）
+    AUTO_RESTART: false,         // 结束后自动重开（Setrixtui --auto-restart）
+    BOT_INTERVAL_MS: 280,
+    DUP_CHANCE: 0.2,             // 颜色重复偏置（sandtris.com sketch.js dupChance / Setrixtui 40%·20%·8%）
+    PALETTE: 'normal',           // normal | high-contrast | colorblind（Setrixtui --palette）
+    SAND_ROW_SHUFFLE: false,     // 每行随机列扫描顺序（kkjusdoit / sandtris.org）
+    SAND_NO_TUNNEL: true,        // 斜滑时同行侧格必须为空（ask-tao Board.ts 防穿墙）
+    ROTATE_COOLDOWN_MS: 200,     // 旋转冷却（ask-tao Config.ts ROTATE_COOLDOWN）
+    CLEAR_ANIM_WHITE_MS: 100,    // 消除动画：白闪 100ms（ask-tao CLEAR_ANIMATION_WHITE_DURATION）
+    CLEAR_ANIM_FADE_MS: 200,     // 消除动画：淡出 200ms（ask-tao CLEAR_ANIMATION_FADE_DURATION）
+    SHARE_CODE_VERSION: 5        // 成绩分享码版本
+  };
+
+  /* 沙粒调色板：Okabe-Ito 色盲友好 / 高对比，灵感来自 Setrixtui --palette
+     （src/theme.rs 的 Palette::HighContrast / Colorblind，仅作用于沙色） */
+  export const PALETTES = {
+    normal: [[255, 178, 84], [84, 214, 199], [255, 112, 162], [172, 144, 252]],
+    'high-contrast': [[255, 214, 0], [0, 240, 255], [255, 64, 128], [128, 255, 96]],
+    colorblind: [[230, 159, 0], [86, 180, 233], [213, 94, 0], [0, 114, 178]]
   };

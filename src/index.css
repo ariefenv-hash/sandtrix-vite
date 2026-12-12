@@ -334,3 +334,59 @@ body { background: #10131c; }
   color: var(--m3-on-surface-variant); font-variant-numeric: tabular-nums;
 }
 .stx-sand-card .stx-switch-row { margin-top: 8px; }
+
+/* ============================================================
+ * 第 5 轮 · 同主题创新点移植 UI
+ * ============================================================ */
+.stx-mode { font-size: 15px; color: var(--m3-secondary); font-variant-numeric: tabular-nums; }
+.stx-mode-chip { min-width: 132px; }
+.stx-next-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.stx-next-slot {
+  border-radius: 10px; background: var(--m3-surface-container-low);
+  border: 1px solid var(--m3-outline-variant); padding: 2px;
+}
+.stx-next-row .stx-next { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; }
+
+.stx-mode-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.stx-mode-btn {
+  height: 38px; border-radius: 13px;
+  background: var(--m3-surface-container-high); color: var(--m3-on-surface-variant);
+  border: 1px solid var(--m3-outline-variant); font-size: 12px; font-weight: 650;
+}
+.stx-mode-btn > div { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 100%; }
+.stx-mode-btn.active {
+  background: var(--m3-secondary-container); color: var(--m3-on-secondary-container);
+  border-color: transparent;
+}
+
+.stx-palette-row { display: flex; gap: 6px; margin: 10px 0; }
+.stx-palette-btn {
+  flex: 1; height: 32px; border-radius: 11px; font-size: 11px; font-weight: 650;
+  background: var(--m3-surface-container-high); color: var(--m3-on-surface-variant);
+  border: 1px solid var(--m3-outline-variant);
+}
+.stx-palette-btn > div { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.stx-palette-btn.active { background: var(--m3-tertiary-container, var(--m3-primary-container)); color: var(--m3-on-surface); border-color: transparent; }
+
+.stx-ov-board {
+  margin: 10px 0 6px; padding: 9px 12px; border-radius: 16px;
+  background: var(--m3-surface-container-high); text-align: left;
+}
+.stx-ov-board-title {
+  margin: 0 0 5px; display: flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 700; color: var(--m3-primary);
+}
+.stx-ov-board-row {
+  margin: 2px 0; font-size: 11px; color: var(--m3-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+.stx-ov-board-row b { color: var(--m3-on-surface); }
+.stx-ov-share {
+  display: flex; align-items: center; justify-content: center; gap: 8px; margin: 8px 0 4px;
+}
+.stx-ov-share code {
+  font-size: 10.5px; letter-spacing: .5px; color: var(--m3-primary);
+  background: var(--m3-surface-container); padding: 6px 10px; border-radius: 10px;
+  max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.stx-ov-share .stx-icon-btn { width: 30px; height: 30px; flex: none; }

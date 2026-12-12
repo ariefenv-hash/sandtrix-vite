@@ -41,6 +41,13 @@ import { Piece } from './piece.js';
     var colors = CFG.COLORS;
     var n = R.COLS * R.ROWS;
     var k, p;
+    /* 第 5 轮：消除动画两阶段（白闪 100ms → 淡出 200ms）
+       来源 ask-tao/sand-tetris-h5 的 CLEAR_ANIMATION_WHITE_DURATION / FADE_DURATION */
+    var ct = grid.clearTimers.length ? grid.clearTimers[grid.clearTimers.length - 1] : null;
+    var cElapsed = ct ? ct.total - ct.t : 0;
+    var clearPhase = cElapsed >= CFG.CLEAR_ANIM_WHITE_MS ? 1 : 0;
+    var fadeT = ct ? Math.min(1, Math.max(0, (cElapsed - CFG.CLEAR_ANIM_WHITE_MS) /
+      Math.max(1, ct.total - CFG.CLEAR_ANIM_WHITE_MS))) : 0;
 
     // 1) 网格像素
     for (k = 0; k < n; k++) {
@@ -49,19 +56,27 @@ import { Piece } from './piece.js';
       if (ci === 0) { d[p + 3] = 0; continue; }
       var base = colors[ci - 1].rgb;
       var rC, gC, bC;
+      var alpha = 255;
       if (grid.clearing[k]) {
-        // 消除闪光：向白色脉冲
-        var fl = 0.5 + 0.45 * Math.sin(extras.time * 0.05);
-        rC = base[0] + (255 - base[0]) * fl;
-        gC = base[1] + (255 - base[1]) * fl;
-        bC = base[2] + (255 - base[2]) * fl;
+        if (clearPhase === 0) {
+          var fl = 0.86 + 0.14 * Math.sin(extras.time * 0.05);
+          rC = base[0] + (255 - base[0]) * fl;
+          gC = base[1] + (255 - base[1]) * fl;
+          bC = base[2] + (255 - base[2]) * fl;
+        } else {
+          var lumF = 0.66 + (grid.shade[k] / 255) * 0.52;
+          rC = 255 + (base[0] * lumF - 255) * fadeT;
+          gC = 255 + (base[1] * lumF - 255) * fadeT;
+          bC = 255 + (base[2] * lumF - 255) * fadeT;
+          alpha = Math.round(255 - 175 * fadeT);
+        }
       } else {
         var lum = 0.66 + (grid.shade[k] / 255) * 0.52;
         rC = base[0] * lum;
         gC = base[1] * lum;
         bC = base[2] * lum;
       }
-      d[p] = rC; d[p + 1] = gC; d[p + 2] = bC; d[p + 3] = 255;
+      d[p] = rC; d[p + 1] = gC; d[p + 2] = bC; d[p + 3] = alpha;
     }
 
     // 2a) 落点阴影：把当前沙块能落到的最终位置以半透明同色画出来

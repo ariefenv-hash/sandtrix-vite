@@ -4,6 +4,7 @@ import { CFG } from './config.js';
  * 沙粒网格 - 元胞自动机式流沙模拟
  * 第 4 轮重写物理：悬空垂直落 / 着地朝低谷下散 / 沿 45° 斜面连续滚落 /
  * 峭差回填，确定性 + 多子步，稳定后形成平滑斜状沙堆（相邻列高差 ≤ 休止角）。
+ * 第 5 轮叠加：斜滑防穿墙、可选随机行序、消除两阶段动画计时。
  * 消除检测（第 2 轮，零改动）：同色沙粒横贯左右墙才整簇消散，不再触底即消。
  * ============================================================ */
 
@@ -74,9 +75,18 @@ import { CFG } from './config.js';
   function sideDepth(g, c, r, dir) {
     var nc = c + dir;
     if (nc < 0 || nc >= COLS) return 0;
+    if (!sideFree(g, c, r, dir)) return 0;
     var rr = r + 1;
     if (g.color[rr * COLS + nc] !== 0 || g.clearing[rr * COLS + nc]) return 0;
     return 1 + fallDepth(g, nc, rr + 1, CFG.SAND_DEPTH_MAX - 1);
+  }
+
+  /* 第 5 轮：斜滑前要求「同行侧格」也为空，防止沙粒穿过竖直沙壁。
+     来源：ask-tao/sand-tetris-h5 的 src/core/Board.ts（canGoRight 额外检查 getCell(x+1,y)===""） */
+  function sideFree(g, c, r, dir) {
+    var nc = c + dir;
+    if (nc < 0 || nc >= COLS) return false;
+    return !CFG.SAND_NO_TUNNEL || g.color[r * COLS + nc] === 0;
   }
 
   function recomputeColumn(g, top, heights, c) {
@@ -140,8 +150,8 @@ import { CFG } from './config.js';
     if (CFG.SAND_MODE === 'classic') {
       var rnd = Math.random() < 0.5 ? -1 : 1;
       var d1 = below + rnd, d2 = below - rnd;
-      if (c + rnd >= 0 && c + rnd < COLS && g.color[d1] === 0) { moveGrain(g, i, d1); return 1; }
-      if (c - rnd >= 0 && c - rnd < COLS && g.color[d2] === 0) { moveGrain(g, i, d2); return 1; }
+      if (c + rnd >= 0 && c + rnd < COLS && g.color[d1] === 0 && sideFree(g, c, r, rnd)) { moveGrain(g, i, d1); return 1; }
+      if (c - rnd >= 0 && c - rnd < COLS && g.color[d2] === 0 && sideFree(g, c, r, -rnd)) { moveGrain(g, i, d2); return 1; }
       return 0;
     }
 
@@ -160,6 +170,7 @@ import { CFG } from './config.js';
     while (steps < slideMax) {
       var nc = cc + dir;
       if (nc < 0 || nc >= COLS) break;
+      if (!sideFree(g, cc, rr, dir)) break;      // 第 5 轮：防穿墙
       var to = (rr + 1) * COLS + nc;
       if (g.color[to] !== 0 || g.clearing[to]) break;
       moveGrain(g, rr * COLS + cc, to);
@@ -168,15 +179,33 @@ import { CFG } from './config.js';
     return steps;
   }
 
-  // 每帧执行：全场松弛（多子步 + 可选峭差回填）
+  /* 第 5 轮：每行随机列扫描顺序（sandtris.org「grains in each row are handled in a
+     shuffled order every frame」、kkjusdoit/SandBlastCopy2026 的「每行随机列顺序」）。
+     预生成 8 组洗牌序按行轮换，避免每行都洗一次的高开销；默认关闭以保持 R4 确定性。 */
+  function makeOrders() {
+    var orders = [];
+    for (var q = 0; q < 8; q++) {
+      var a = new Int16Array(COLS), i, j, k, t;
+      for (i = 0; i < COLS; i++) a[i] = i;
+      for (j = COLS - 1; j > 0; j--) { k = (Math.random() * (j + 1)) | 0; t = a[j]; a[j] = a[k]; a[k] = t; }
+      orders.push(a);
+    }
+    return orders;
+  }
+
+  // 每帧执行：全场松弛（多子步 + 可选峭差回填 + 可选随机行序）
   function relax(g) {
     var moved = 0;
     var sub = CFG.SAND_MODE === 'classic' ? 1 : Math.max(1, CFG.SAND_SUBSTEPS | 0);
     for (var s = 0; s < sub; s++) {
       g.scanFlip = !g.scanFlip;
-      var r, c;
+      var orders = CFG.SAND_ROW_SHUFFLE ? makeOrders() : null;
+      var r, c, n;
       for (r = ROWS - 1; r >= 0; r--) {
-        if (g.scanFlip) {
+        if (orders) {
+          var ord = orders[(r + s) % 8];
+          for (n = 0; n < COLS; n++) moved += tryGrain(g, ord[n], r);
+        } else if (g.scanFlip) {
           for (c = 0; c < COLS; c++) moved += tryGrain(g, c, r);
         } else {
           for (c = COLS - 1; c >= 0; c--) moved += tryGrain(g, c, r);
@@ -297,7 +326,8 @@ import { CFG } from './config.js';
   // 开始消除：颗粒进入闪光冻结态，计时结束后真正清空
   function startClear(g, cells, flashMs) {
     for (var k = 0; k < cells.length; k++) g.clearing[cells[k]] = 1;
-    g.clearTimers.push({ cells: cells, t: flashMs });
+    // 第 5 轮：total 供 renderer 区分「白闪 → 淡出」两阶段（ask-tao Config.ts）
+    g.clearTimers.push({ cells: cells, t: flashMs, total: flashMs });
   }
 
   function updateClears(g, dtMs) {

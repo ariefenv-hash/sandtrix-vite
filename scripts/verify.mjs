@@ -142,6 +142,33 @@ for (const k of ['drawProfile','sand-profile','Grid.profile','applyRepose','appl
   ok(app4.includes(k), 'App.tsx 缺 R4 能力 ' + k);
 }
 
+// ⑥ 第 5 轮：同主题创新点移植闸门
+const cfg5 = readFileSync(join(ROOT, 'src/game/config.js'), 'utf8');
+const game5 = readFileSync(join(ROOT, 'src/game/game.js'), 'utf8');
+const grid5 = readFileSync(join(ROOT, 'src/game/grid.js'), 'utf8');
+const audio5 = readFileSync(join(ROOT, 'src/game/audio.js'), 'utf8');
+const app5 = readFileSync(join(ROOT, 'src/App.tsx'), 'utf8');
+for (const k of ['MODE','MODE_TIME_LIMIT_MS','MODE_CLEAR_TARGET','NEXT_PREVIEW_COUNT','AUTOPLAY',
+                 'AUTO_RESTART','DUP_CHANCE','PALETTE','SAND_ROW_SHUFFLE','SAND_NO_TUNNEL',
+                 'ROTATE_COOLDOWN_MS','CLEAR_ANIM_WHITE_MS','SHARE_CODE_VERSION','PALETTES']) {
+  ok(cfg5.includes(k), 'config.js 缺 R5 参数 ' + k);
+}
+for (const k of ['function nextBlockFrom','function fillQueue','function consumeNext','function botStep',
+                 'function evalPlacement','function zenRelief','onModeDone','onZenRelief','refillQueue: fillQueue']) {
+  ok(game5.includes(k), 'game.js 缺 R5 能力 ' + k);
+}
+for (const k of ['function sideFree','function makeOrders','SAND_ROW_SHUFFLE','total: flashMs']) {
+  ok(grid5.includes(k), 'grid.js 缺 R5 物理细节 ' + k);
+}
+ok(audio5.includes('combo1~combo4') || audio5.includes('var seqs'), 'audio.js 缺分级连消音');
+for (const k of ['MODES','PALETTE_NAMES','makeShareCode','topScores','drawNextQueue',
+                 'applyMode','applyPaletteD','applyAutoplay','stx-ov-share','航志模式']) {
+  ok(app5.includes(k), 'App.tsx 缺 R5 能力 ' + k);
+}
+// 判定层不回潮
+ok(/var start = r \* COLS;/.test(grid5) && /cl\.maxC >= COLS - 1/.test(grid5),
+   'R5 回潮：横贯判定被改动');
+
 // ⑥ App.tsx 确实消费了 drop-in 组件
 const app = readFileSync(join(ROOT, 'src/App.tsx'), 'utf8');
 for (const k of ['AospRippleSurface', 'AospExpressiveSlider', 'AospExpressiveSwitch',

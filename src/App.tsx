@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /* 经典引擎已 ESM 化，逻辑零改动；类型由运行时保证 */
-import { CFG } from './game/config.js';
+import { CFG, PALETTES } from './game/config.js';
 import { Game } from './game/game.js';
 import { Renderer } from './game/renderer.js';
 import { Grid } from './game/grid.js';
@@ -17,7 +17,7 @@ import { M3LoadingIndicator } from './drop-in/components/M3LoadingIndicator';
 import {
   Play, Pause, RefreshCw, Volume2, Sliders, Sun, Moon, Palette,
   RotateCcw, Keyboard, ChevronLeft, ChevronRight, Bolt, Star, X, Check,
-  Archive, Hand, Shield, Heart, Clock, SkipForward, Shuffle,
+  Archive, Hand, Shield, Heart, Clock, SkipForward, Shuffle, Copy, Share2,
 } from './drop-in/icons';
 
 type OverlayKind = 'start' | 'paused' | 'over' | null;
@@ -35,6 +35,7 @@ const SEEDS = [
 type Prefs = {
   dark: boolean; seed: string; difficulty: string;
   useBag: boolean; reducedMotion: boolean; showTouch: boolean;
+  mode: string; palette: string; previewCount: number;
 };
 
 const DIFFICULTIES = [
@@ -50,9 +51,67 @@ const TIPS = [
   '沙会自己滑塌，先把同色堆得又低又宽',
 ];
 
+type ScoreEntry = {
+  score: number; mode: string; difficulty: string; ms: number;
+  clears: number; maxCombo: number; date: string;
+};
+type ModeDef = { id: string; name: string; hint: string; icon: any };
+
+const MODES: ModeDef[] = [
+  { id: 'endless',  name: '无尽',   hint: '堆到顶为止',   icon: Heart },
+  { id: 'timed',    name: '限时',   hint: '180 秒冲分',   icon: Clock },
+  { id: 'clear40',  name: '40 横贯', hint: '比达标用时',  icon: Star },
+  { id: 'zen',      name: '禅',     hint: '恒速不判负',   icon: Shield },
+];
+const PALETTE_NAMES = [
+  { id: 'normal', name: '普通' },
+  { id: 'high-contrast', name: '高对比' },
+  { id: 'colorblind', name: '色盲友好' },
+];
+
+function fmtTime(ms: number) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+}
+
+/* 第 5 轮：按模式分开的本地榜 + 成绩分享码
+   来源 Setrixtui src/highscores.rs（endless/timed/clear 三行分别存）、
+   PascalCorpsman/sandtris uHighscoreEngine.pas、sandtris.com 本地历史分数、
+   lishuceo/sand-tetris 的 date→seed 思路 */
+function loadScores(): ScoreEntry[] {
+  try {
+    const v = JSON.parse(localStorage.getItem('sandtrix.scores') || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch (e) { return []; }
+}
+function checksum(str: string) {
+  let h = 7;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 1296;
+  return h.toString(36).padStart(2, '0');
+}
+function makeShareCode(e: ScoreEntry) {
+  const body = [CFG.SHARE_CODE_VERSION, e.mode, e.difficulty, e.score, Math.floor(e.ms / 1000), e.clears].join('-');
+  return ('SX' + CFG.SHARE_CODE_VERSION + '-' + body + '-' + checksum(body)).toUpperCase();
+}
+function saveScore(e: ScoreEntry) {
+  const all = loadScores();
+  all.unshift(e);
+  try { localStorage.setItem('sandtrix.scores', JSON.stringify(all.slice(0, 40))); } catch (err) {}
+  return all.slice(0, 40);
+}
+function topScores(mode: string, n = 5) {
+  return loadScores().filter(x => x.mode === mode).sort((a, b) => b.score - a.score).slice(0, n);
+}
+function appPalette(id: string) {
+  CFG.PALETTE = id;
+  const arr = PALETTES[id as keyof typeof PALETTES] || PALETTES.normal;
+  for (let i = 0; i < CFG.COLORS.length; i++) CFG.COLORS[i].rgb = arr[i] || PALETTES.normal[i];
+}
+
 const DEFAULT_PREFS: Prefs = {
   dark: true, seed: SEEDS[0].hex, difficulty: 'standard',
   useBag: true, reducedMotion: false, showTouch: false,
+  mode: 'endless', palette: 'normal', previewCount: 1,
 };
 
 function loadPrefs(): Prefs {
@@ -68,6 +127,9 @@ function savePrefs(p: Prefs) {
 function applyPrefsToCFG(p: Prefs) {
   CFG.USE_7BAG = p.useBag;
   CFG.REDUCED_MOTION = p.reducedMotion;
+  CFG.MODE = p.mode;
+  CFG.NEXT_PREVIEW_COUNT = p.previewCount;
+  appPalette(p.palette);
   const d = DIFFICULTIES.find(x => x.id === p.difficulty) || DIFFICULTIES[1];
   CFG.GRAVITY_START_MS = d.gravity;
   CFG.GRAVITY_STEP_MS = d.step;
@@ -78,13 +140,13 @@ function applyPrefsToCFG(p: Prefs) {
 const INITIAL_PREFS = loadPrefs();
 applyPrefsToCFG(INITIAL_PREFS);
 
-/** 下一块预览：逻辑与 legacy/sandtrix/js/main.js 的 updateNextPreview 逐行一致 */
-function drawNext(canvas: HTMLCanvasElement, G: any) {
+function drawNextAt(canvas: HTMLCanvasElement | null, shapeIdx: number, colorIdx: number) {
+  if (!canvas) return;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const cells = CFG.SHAPES[G.nextShape].cells;
-  const rgb = CFG.COLORS[G.nextColor].rgb;
+  const cells = CFG.SHAPES[shapeIdx].cells;
+  const rgb = CFG.COLORS[colorIdx].rgb;
   let minDx = 0, maxDx = 0, minDy = 0, maxDy = 0;
   for (const [dx, dy] of cells) {
     minDx = Math.min(minDx, dx); maxDx = Math.max(maxDx, dx);
@@ -166,13 +228,40 @@ function drawProfile(canvas: HTMLCanvasElement, pr: any) {
   ctx.globalAlpha = 1;
 }
 
+/** 第 5 轮：下 1~3 块预览队列（Setrixtui 按难度给 1~3 块 / lishuceo 3 槽位） */
+function drawNextQueue(canvases: (HTMLCanvasElement | null)[], G: any) {
+  const cnt = Math.max(1, Math.min(3, CFG.NEXT_PREVIEW_COUNT | 0));
+  for (let i = 0; i < canvases.length; i++) {
+    const c = canvases[i];
+    if (!c) continue;
+    const wrap = c.parentElement;
+    if (wrap) wrap.style.display = i < cnt ? '' : 'none';
+    const q = G.nextQueue && G.nextQueue[i];
+    if (i < cnt && q) drawNextAt(c, q.shape, q.color);
+    else drawNextAt(c, 0, 0);
+  }
+}
+
+function modeText(G: any) {
+  if (G.mode === 'timed') return '限时 ' + fmtTime(CFG.MODE_TIME_LIMIT_MS - G.modeElapsed);
+  if (G.mode === 'clear40') return G.modeDone
+    ? `横贯 ${G.stats.total}/${CFG.MODE_CLEAR_TARGET} · 达标 ${fmtTime(G.modeDoneAt)}`
+    : `横贯 ${G.stats.total}/${CFG.MODE_CLEAR_TARGET}`;
+  if (G.mode === 'zen') return '禅 ' + fmtTime(G.modeElapsed);
+  return '无尽 ' + fmtTime(G.modeElapsed);
+}
+
 export default function App() {
   const boardRef = useRef<HTMLCanvasElement>(null);
   const nextRef = useRef<HTMLCanvasElement>(null);
+  const next2Ref = useRef<HTMLCanvasElement>(null);
+  const next3Ref = useRef<HTMLCanvasElement>(null);
+  const getNextCanvases = () => [nextRef.current, next2Ref.current, next3Ref.current];
   const holdRef = useRef<HTMLCanvasElement>(null);
   const profileCanvasRef = useRef<HTMLCanvasElement>(null);
   const sandRef = useRef<HTMLSpanElement>(null);
   const diagRef = useRef<HTMLParagraphElement>(null);
+  const modeRef = useRef<HTMLSpanElement>(null);
   const reducedMotionRef = useRef<boolean>(INITIAL_PREFS.reducedMotion);
   const nearHintTimer = useRef<number | null>(null);
   const toastSeq = useRef(0);
@@ -205,6 +294,17 @@ export default function App() {
   const [repose, setRepose] = useState<number>(CFG.SAND_REPOSE);
   const [substeps, setSubsteps] = useState<number>(CFG.SAND_SUBSTEPS);
   const [classicSand, setClassicSand] = useState<boolean>(false);
+  const [mode, setMode] = useState<string>(INITIAL_PREFS.mode);
+  const [palette, setPalette] = useState<string>(INITIAL_PREFS.palette);
+  const [previewCount, setPreviewCount] = useState<number>(INITIAL_PREFS.previewCount);
+  const [dupChance, setDupChance] = useState<number>(CFG.DUP_CHANCE);
+  const [autoplay, setAutoplay] = useState<boolean>(CFG.AUTOPLAY);
+  const [autoRestart, setAutoRestart] = useState<boolean>(CFG.AUTO_RESTART);
+  const [rowShuffle, setRowShuffle] = useState<boolean>(CFG.SAND_ROW_SHUFFLE);
+  const [noTunnel, setNoTunnel] = useState<boolean>(CFG.SAND_NO_TUNNEL);
+  const [scores, setScores] = useState<ScoreEntry[]>([]);
+  const [shareCode, setShareCode] = useState<string>('');
+  const [finalMs, setFinalMs] = useState<number>(0);
   const [toasts, setToasts] = useState<{ key: number; title: string; desc: string }[]>([]);
   const [nearHint, setNearHint] = useState('');
   const [liveMsg, setLiveMsg] = useState('');
@@ -266,11 +366,19 @@ export default function App() {
     const R = Renderer.create(board);
     const G = Game.create({
       onSpawn: () => {
-        drawNext(next, G);
+        drawNextQueue([nextRef.current, next2Ref.current, next3Ref.current], G);
         if (holdRef.current) drawHold(holdRef.current, G);
       },
       onHold: () => { if (holdRef.current) drawHold(holdRef.current, G); },
       onClear: () => setLiveMsg('完成一次横贯消除'),
+      onModeDone: (m: { target: number; ms: number }) => {
+        const key = ++toastSeq.current;
+        setToasts(prev => [...prev.slice(-2),
+          { key, title: `${m.target} 横贯达标`, desc: `用时 ${fmtTime(m.ms)}，继续冲分` }]);
+        setLiveMsg(`${m.target} 横贯达标，用时 ${fmtTime(m.ms)}`);
+        window.setTimeout(() => setToasts(prev => prev.filter(t => t.key !== key)), 3800);
+      },
+      onZenRelief: () => setLiveMsg('禅模式：顶部削平，沙继续流动'),
       onMilestone: (m: { title: string; desc: string }) => {
         const key = ++toastSeq.current;
         setToasts(prev => [...prev.slice(-2), { key, title: m.title, desc: m.desc }]);
@@ -288,19 +396,36 @@ export default function App() {
         setFinalScore(g.score);
         setFinalStats({ ...g.stats });
         setFinalLifetime({ ...g.lifetime });
+        setFinalMs(g.modeElapsed);
+        /* 第 5 轮：按模式记录本地榜 + 生成成绩分享码 */
+        const entry: ScoreEntry = {
+          score: g.score, mode: g.mode, difficulty: loadPrefs().difficulty,
+          ms: g.modeElapsed, clears: g.stats.total, maxCombo: g.stats.maxCombo,
+          date: new Date().toISOString().slice(0, 10),
+        };
+        saveScore(entry);
+        setScores(topScores(g.mode));
+        setShareCode(makeShareCode(entry));
         setOverlay('over');
+        if (CFG.AUTO_RESTART && CFG.AUTOPLAY) {
+          window.setTimeout(() => {
+            Game.start(G);
+            drawNextQueue([nextRef.current, next2Ref.current, next3Ref.current], G);
+            setOverlay(null);
+          }, 900);
+        }
       },
     });
     engineRef.current = { R, G };
     /* 只读调试句柄：供浏览器实证构造场景，不参与 UI 逻辑 */
-    (window as any).__SANDTRIX__ = { get G() { return G; }, CFG, Grid, Game, Renderer, FX };
-    drawNext(next, G);
+    (window as any).__SANDTRIX__ = { get G() { return G; }, CFG, Grid, Game, Renderer, FX, AudioFX };
+    drawNextQueue([nextRef.current, next2Ref.current, next3Ref.current], G);
     if (holdRef.current) drawHold(holdRef.current, G);
 
     let last = performance.now();
     let raf = 0;
     let lastState = '';
-    const cache = { score: -1, best: -1, level: -1, combo: -1, prog: -1, clears: -1, sand: '' };
+    const cache = { score: -1, best: -1, level: -1, combo: -1, prog: -1, clears: -1, sand: '', mode: '' };
     let profAcc = 0;
 
     const frame = (ts: number) => {
@@ -365,6 +490,11 @@ export default function App() {
         }
         if (profileCanvasRef.current) drawProfile(profileCanvasRef.current, pr);
       }
+      const mtxt = modeText(G);
+      if (cache.mode !== mtxt) {
+        cache.mode = mtxt;
+        if (modeRef.current) modeRef.current.textContent = mtxt;
+      }
       if (lastState !== G.state) {
         lastState = G.state;
         setGameState(G.state);
@@ -382,7 +512,7 @@ export default function App() {
     AudioFX.unlock();
     AudioFX.start();
     Game.start(e.G);
-    drawNext(nextRef.current!, e.G);
+    drawNextQueue(getNextCanvases(), e.G);
     if (holdRef.current) drawHold(holdRef.current, e.G);
     setToasts([]);
     setNearHint('');
@@ -416,7 +546,7 @@ export default function App() {
     if (!e) return;
     if (Game.hold(e.G)) {
       if (holdRef.current) drawHold(holdRef.current, e.G);
-      drawNext(nextRef.current!, e.G);
+      drawNextQueue(getNextCanvases(), e.G);
     }
   }, []);
 
@@ -538,10 +668,36 @@ export default function App() {
     setClassicSand(v);
   }, []);
 
+  /* ---------------- 第 5 轮：模式 / 调色板 / 预览 / Bot / 物理细节 ---------------- */
+  const applyMode = useCallback((id: string) => {
+    CFG.MODE = id; setMode(id);
+    setLiveMsg('航志模式：' + (MODES.find(m => m.id === id)?.name || id) + '（下一局生效）');
+  }, []);
+  const applyPaletteD = useCallback((id: string) => {
+    appPalette(id); setPalette(id);
+  }, []);
+  const applyPreviewCount = useCallback((v: number) => {
+    CFG.NEXT_PREVIEW_COUNT = v; setPreviewCount(v);
+    const e = engineRef.current;
+    if (e) { Game.refillQueue(e.G); drawNextQueue(getNextCanvases(), e.G); }
+  }, []);
+  const applyDup = useCallback((v: number) => { CFG.DUP_CHANCE = v; setDupChance(v); }, []);
+  const applyAutoplay = useCallback((v: boolean) => { CFG.AUTOPLAY = v; setAutoplay(v); }, []);
+  const applyAutoRestart = useCallback((v: boolean) => { CFG.AUTO_RESTART = v; setAutoRestart(v); }, []);
+  const applyRowShuffle = useCallback((v: boolean) => { CFG.SAND_ROW_SHUFFLE = v; setRowShuffle(v); }, []);
+  const applyNoTunnel = useCallback((v: boolean) => { CFG.SAND_NO_TUNNEL = v; setNoTunnel(v); }, []);
+
+  const copyShare = useCallback(() => {
+    if (!shareCode) return;
+    try { navigator.clipboard?.writeText(shareCode); setLiveMsg('成绩分享码已复制'); }
+    catch (e) { setLiveMsg('分享码：' + shareCode); }
+  }, [shareCode]);
+
   /* ---------------- 偏好持久化（不含判定参数，每局从默认开始） ---------------- */
   useEffect(() => {
-    savePrefs({ dark, seed, difficulty, useBag, reducedMotion, showTouch });
-  }, [dark, seed, difficulty, useBag, reducedMotion, showTouch]);
+    savePrefs({ dark, seed, difficulty, useBag, reducedMotion, showTouch,
+      mode, palette, previewCount });
+  }, [dark, seed, difficulty, useBag, reducedMotion, showTouch, mode, palette, previewCount]);
 
   /* ---------------- 切到后台自动暂停 ---------------- */
   useEffect(() => {
@@ -705,10 +861,14 @@ export default function App() {
             <span className="stx-chip-label">消除</span>
             <span className="stx-chip-value" ref={clearsRef}>0</span>
           </div>
+          <div className="stx-chip stx-mode-chip">
+            <span className="stx-chip-label">航志</span>
+            <span className="stx-chip-value stx-mode" ref={modeRef}>无尽 00:00</span>
+          </div>
           <div className="stx-chip stx-state-chip">
             <span className="stx-chip-label">航况</span>
             <span className="stx-chip-value stx-state">
-              {gameState === 'playing' ? '航行中' : gameState === 'paused' ? '已暂停' : gameState === 'over' ? '流沙停息' : '待启航'}
+              {gameState === 'playing' ? (autoplay ? '自动演示' : '航行中') : gameState === 'paused' ? '已暂停' : gameState === 'over' ? '流沙停息' : '待启航'}
             </span>
           </div>
         </section>
@@ -777,6 +937,22 @@ export default function App() {
                         <p className="stx-ov-lifetime">生涯 {finalLifetime.games} 局 · 累计横贯 {finalLifetime.clears} 次 ·
                           历史最大带 {finalLifetime.bestBand} 粒 · 最高连锁 x{finalLifetime.bestCombo}</p>
                       )}
+                      <p className="stx-ov-lifetime">本局用时 {fmtTime(finalMs)} · 模式 {MODES.find(m => m.id === mode)?.name}</p>
+                      {scores.length > 0 && (
+                        <div className="stx-ov-board">
+                          <p className="stx-ov-board-title"><Star size={13} /> 本模式前 {scores.length} 局</p>
+                          {scores.map((sc, i) => (
+                            <p className="stx-ov-board-row" key={i}>#{i + 1} <b>{sc.score}</b> 分 · {fmtTime(sc.ms)} · {sc.clears} 横贯</p>
+                          ))}
+                        </div>
+                      )}
+                      {shareCode && (
+                        <div className="stx-ov-share">
+                          <code>{shareCode}</code>
+                          <AospRippleSurface className="stx-icon-btn" role="button" tabIndex={0}
+                            ariaLabel="复制分享码" onClick={copyShare} {...ripple}><Copy size={16} /></AospRippleSurface>
+                        </div>
+                      )}
                       <AospRippleSurface className="stx-primary-btn" role="button" tabIndex={0}
                         ariaLabel="再来一局" onClick={restart} {...ripple}>
                         <RefreshCw size={18} /> 再来一局
@@ -792,8 +968,12 @@ export default function App() {
           {/* ---------- 侧栏 ---------- */}
           <aside className="stx-side">
             <div className="stx-card stx-next-card">
-              <div className="stx-card-head"><h3>下一块</h3><span className="stx-card-badge">NEXT</span></div>
-              <canvas ref={nextRef} id="next-canvas" width="96" height="72" className="stx-next" />
+              <div className="stx-card-head"><h3>下 {previewCount} 块</h3><span className="stx-card-badge">NEXT</span></div>
+              <div className="stx-next-row">
+                <div className="stx-next-slot"><canvas ref={nextRef} id="next-canvas" width="96" height="72" className="stx-next" /></div>
+                <div className="stx-next-slot"><canvas ref={next2Ref} width="96" height="72" className="stx-next" /></div>
+                <div className="stx-next-slot"><canvas ref={next3Ref} width="96" height="72" className="stx-next" /></div>
+              </div>
             </div>
 
             <div className="stx-card stx-hold-card">
@@ -915,9 +1095,74 @@ export default function App() {
               <p className="stx-card-note stx-card-note-tight">默认确定性下散：朝更低谷滑、沿 45° 连续滚落、峭差回填。打开「经典随机沙」可 A/B 对照旧物理。</p>
             </div>
 
+            <div className="stx-card">
+              <div className="stx-card-head"><h3>航志模式</h3><SkipForward size={16} /></div>
+              <div className="stx-mode-row">
+                {MODES.map(m => (
+                  <AospRippleSurface key={m.id}
+                    className={'stx-mode-btn' + (mode === m.id ? ' active' : '')}
+                    role="button" tabIndex={0} ariaLabel={'航志模式 ' + m.name}
+                    onClick={() => applyMode(m.id)} {...ripple}>
+                    <m.icon size={15} /> {m.name}
+                  </AospRippleSurface>
+                ))}
+              </div>
+              <p className="stx-card-note stx-card-note-tight">
+                {MODES.find(m => m.id === mode)?.hint} · 与难度预设正交，下一局生效
+                （来源 Setrixtui 的 -m endless / timed / clear40）
+              </p>
+            </div>
+
+            <div className="stx-card">
+              <div className="stx-card-head"><h3>自动化与实验</h3><Bolt size={16} /></div>
+              <AospExpressiveSlider label="预览块数" value={previewCount} min={1} max={3} step={1}
+                unit="块" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyPreviewCount} />
+              <AospExpressiveSlider label="颜色重复偏置" value={dupChance} min={0} max={0.6} step={0.05}
+                unit="" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyDup} />
+              <div className="stx-switch-row">
+                <span className="stx-switch-label"><Bolt size={15} /> 自动演示 Bot</span>
+                <AospExpressiveSwitch checked={autoplay} onChange={applyAutoplay}
+                  ariaLabel="自动演示开关" showIcons {...ripple}
+                  accentHex={theme.primary} onPrimaryHex={theme.onPrimary}
+                  inactiveTrackHex={theme.surfaceContainerHighest} outlineHex={theme.outline} />
+              </div>
+              <div className="stx-switch-row">
+                <span className="stx-switch-label"><RefreshCw size={15} /> 自动重开</span>
+                <AospExpressiveSwitch checked={autoRestart} onChange={applyAutoRestart}
+                  ariaLabel="自动重开开关" showIcons {...ripple}
+                  accentHex={theme.primary} onPrimaryHex={theme.onPrimary}
+                  inactiveTrackHex={theme.surfaceContainerHighest} outlineHex={theme.outline} />
+              </div>
+              <div className="stx-switch-row">
+                <span className="stx-switch-label"><Shuffle size={15} /> 随机行序</span>
+                <AospExpressiveSwitch checked={rowShuffle} onChange={applyRowShuffle}
+                  ariaLabel="随机行序开关" showIcons {...ripple}
+                  accentHex={theme.primary} onPrimaryHex={theme.onPrimary}
+                  inactiveTrackHex={theme.surfaceContainerHighest} outlineHex={theme.outline} />
+              </div>
+              <div className="stx-switch-row">
+                <span className="stx-switch-label"><Shield size={15} /> 防穿墙</span>
+                <AospExpressiveSwitch checked={noTunnel} onChange={applyNoTunnel}
+                  ariaLabel="防穿墙开关" showIcons {...ripple}
+                  accentHex={theme.primary} onPrimaryHex={theme.onPrimary}
+                  inactiveTrackHex={theme.surfaceContainerHighest} outlineHex={theme.outline} />
+              </div>
+              <p className="stx-card-note stx-card-note-tight">
+                Bot 枚举所有旋转×列落点、优先贴同色沙带；随机行序与防穿墙来自同类仓库的物理细节。
+              </p>
+            </div>
+
             <div className="stx-card stx-theme-card">
               <div className="stx-card-head"><h3>动态取色</h3><Palette size={16} /></div>
               <p className="stx-card-note">HCT · tonal_spot · 由种子色实时派生整套 tonal palette</p>
+              <div className="stx-palette-row">
+                {PALETTE_NAMES.map(p => (
+                  <AospRippleSurface key={p.id}
+                    className={'stx-palette-btn' + (palette === p.id ? ' active' : '')}
+                    role="button" tabIndex={0} ariaLabel={'沙色调色板 ' + p.name}
+                    onClick={() => applyPaletteD(p.id)} {...ripple}>{p.name}</AospRippleSurface>
+                ))}
+              </div>
               <div className="stx-seeds">
                 {SEEDS.map(s => (
                   <AospRippleSurface key={s.hex} className={'stx-seed' + (seed === s.hex ? ' active' : '')}
@@ -954,7 +1199,7 @@ export default function App() {
         <footer className="stx-foot">
           <p>同色沙粒横贯左右墙才整带消散 · 落地摊成 45° 平滑斜堆 · 只碰底部不会消除 · 连锁有倍率</p>
           <p className="stx-foot-meta">Vite + React · M3 Expressive / AOSP17 drop-in（44 文件原样复制，未改动源仓） ·
-            7-bag / 暂存 / 手势 / 里程碑 / 45° 休止角物理 · <a href="sandtrix-source.zip" download>源码包</a></p>
+            模式 / Bot / 三块预览 / 本地榜 / 分享码 / 45° 休止角物理 · <a href="sandtrix-source.zip" download>源码包</a></p>
         </footer>
       </div>
 
@@ -992,6 +1237,12 @@ export default function App() {
               <li><b>流沙物理（第 4 轮）</b>：按 Sandtrix 维基「最大坡度 45° / 悬空垂直落、着地下散、峭差逆流」
                 重写：确定性朝低谷下散、沿 45° 斜面连续滚落、峭差回填、多子步松弛；附沙堆剖面诊断与
                 「经典随机沙」A/B 开关。<b>横贯判定零改动</b>。规则来源与实测见 <code>docs/R4-SAND-PHYSICS.md</code>。</li>
+              <li><b>同主题创新移植（第 5 轮）</b>：GitHub 上确有大量同题材仓库；本轮借鉴
+                <code>Setrixtui</code>（模式 / Bot / 预览 / 本地榜 / 调色板 / 颜色偏置）、
+                <code>ask-tao/sand-tetris-h5</code>（防穿墙 / 旋转冷却 / 消除两阶段）、
+                <code>kkjusdoit/SandBlastCopy2026</code>（随机行序）、
+                <code>mxple/Sandtris-GBA</code>（分级连消音）等。只取机制设计，不复制代码；
+                逐条来源与实测见 <code>docs/R5-GITHUB-INNOVATIONS.md</code>。</li>
               <li><b>调参</b>：右侧滑块与开关写入 <code>CFG</code> 单一真源，当前局即时生效；外观偏好会记忆，判定参数每局从默认开始。</li>
               <li><b>操作</b>：← → 移动 · ↑ 旋转 · ↓ 加速 · 空格 直落 · C 暂存 · P 暂停 · M 静音 · R 重开 · 回车 开始；手机上左右滑移动、上滑旋转、下滑直落。</li>
             </ul>

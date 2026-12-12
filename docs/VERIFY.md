@@ -10,7 +10,7 @@
 
 ## 浏览器实证（Chrome 153 + Playwright，`docs/verify-browser.json`）
 
-**75 断言全绿**，含：
+**105 断言全绿**，含：
 
 - 画布 452×708（52×84 网格 ×8 + PAD），沙漏演示逐像素渲染 320,016 非空像素
 - drop-in 渲染：23 个 SVG（图标 + 7 形 Morph 加载指示器）、3 条 `role=slider`、2 枚 `role=switch`、4 枚色卡
@@ -65,13 +65,16 @@
 `sandtrix-spanning.png`（横贯判定回归）、`sandtrix-r3-start.png` /
 `sandtrix-r3-playing.png` / `sandtrix-r3-enhanced.png`（第 3 轮 UI 与反馈）、
 `sandtrix-r4-sandpile.png`（120 粒 45° 平滑大沙丘）/
-`sandtrix-r4-profile.png`（剖面折线 Δ1/1 与诊断）。
+`sandtrix-r4-profile.png`（剖面折线 Δ1/1 与诊断）、
+`sandtrix-r5-modes.png`（三块预览 / 航志 HUD / 结算榜与分享码）/
+`sandtrix-r5-cards.png`（航志模式 / 自动化与实验 / 调色板卡）。
 
 ## 如实留口
 
 - 第 1 轮只改模块形态与 UI；第 2 轮改消除判定；第 3 轮改输入 / 随机 / 反馈层（判定零改动）；
-  第 4 轮按规则重写沙粒物理（`analyze()` 仍零改动）。
-  **形状库、52×84 网格、存档键始终原样**，详见 `docs/R2-FIX.md` / `docs/R3-EXPERIENCE.md` / `docs/R4-SAND-PHYSICS.md`。
+  第 4 轮按规则重写沙粒物理（`analyze()` 仍零改动）；第 5 轮移植 GitHub 同主题创新点。
+  **形状库、52×84 网格、存档键始终原样**，详见 `docs/R2-FIX.md` / `docs/R3-EXPERIENCE.md` /
+  `docs/R4-SAND-PHYSICS.md` / `docs/R5-GITHUB-INNOVATIONS.md`。
 - Tailwind v4 是 md3e drop-in 的宿主条件，本仓已提供；组件内 `dark:` 变体与原仓一致，
   本仓用 `.stx-card [class*="text-slate"]` 覆盖为 M3 主题变量（只作用于本仓卡片）。
 - `md3e-try` 仓本轮**零提交**，`src/drop-in/` 为其第 42 轮终态 44 文件的原样副本。

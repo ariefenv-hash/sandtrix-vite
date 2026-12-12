@@ -71,13 +71,23 @@
     rotate: function () { tone(320, 0.09, { type: 'triangle', slideTo: 520, vol: 0.11 }); },
     land:   function () { tone(96, 0.12, { type: 'sine', slideTo: 54, vol: 0.2 }); noise(0.09, { vol: 0.09, freq: 800 }); },
     drop:   function () { noise(0.16, { vol: 0.15, freq: 1500, slideTo: 260 }); tone(140, 0.1, { type: 'sine', slideTo: 60, vol: 0.14 }); },
+    /* 第 5 轮：分级连消音——来源 mxple/Sandtris-GBA 的 combo1~combo4.raw
+       （连消等级对应不同音效资源）；这里仍用同一 WebAudio 合成器做四档音阶。 */
     clear:  function (combo) {
-      var base = 392 * Math.pow(1.1, Math.min(combo - 1, 9));
-      var ratios = [1, 1.335, 1.66];
-      for (var i = 0; i < 3; i++) {
-        tone(base * ratios[i], 0.22, { type: 'triangle', delay: i * 0.07, vol: 0.15 });
+      var tier = Math.min(4, Math.max(1, Math.ceil((combo || 1) / 2)));
+      var seqs = [
+        [392, 523, 659],
+        [440, 587, 784],
+        [523, 659, 880],
+        [659, 880, 1175]
+      ];
+      var seq = seqs[tier - 1];
+      var type = tier >= 3 ? 'square' : 'triangle';
+      for (var i = 0; i < seq.length; i++) {
+        tone(seq[i], 0.22, { type: type, delay: i * 0.07, vol: 0.13 + tier * 0.012 });
       }
-      noise(0.28, { vol: 0.07, freq: 2800, slideTo: 400 });
+      if (tier >= 2) tone(seq[0] / 2, 0.3, { type: 'sine', vol: 0.07 });
+      noise(0.28, { vol: 0.06 + tier * 0.008, freq: 2800, slideTo: 400 });
     },
     levelup: function () {
       var seq = [440, 554, 659, 880];

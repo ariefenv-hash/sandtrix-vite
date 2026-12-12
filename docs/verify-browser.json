@@ -18,15 +18,15 @@
       "k": "drop-in 图标 / 加载指示器 SVG",
       "ok": true,
       "extra": {
-        "svg": 39
+        "svg": 53
       }
     },
     {
-      "k": "7 条 Expressive 滑块",
+      "k": "9 条 Expressive 滑块",
       "ok": true
     },
     {
-      "k": "6 枚 Expressive 开关",
+      "k": "10 枚 Expressive 开关",
       "ok": true
     },
     {
@@ -278,7 +278,7 @@
       "k": "C 键暂存生效",
       "ok": true,
       "extra": {
-        "shape": 1,
+        "shape": 8,
         "canHold": false
       }
     },
@@ -286,8 +286,8 @@
       "k": "同一块只能暂存一次",
       "ok": true,
       "extra": {
-        "hold1": 1,
-        "hold2": 1
+        "hold1": 8,
+        "hold2": 8
       }
     },
     {
@@ -314,7 +314,7 @@
       "k": "偏好已持久化",
       "ok": true,
       "extra": {
-        "len": 105
+        "len": 158
       }
     },
     {
@@ -475,12 +475,12 @@
           0
         ],
         "classicDiff": [
-          6,
+          8,
           0,
-          6,
-          10,
-          6,
-          0
+          4,
+          8,
+          8,
+          2
         ]
       }
     },
@@ -534,6 +534,250 @@
       "extra": {
         "errs6": []
       }
+    },
+    {
+      "k": "航志模式 4 档",
+      "ok": true
+    },
+    {
+      "k": "航志 HUD chip 就位",
+      "ok": true
+    },
+    {
+      "k": "三块预览槽就位",
+      "ok": true
+    },
+    {
+      "k": "沙色调色板 3 档",
+      "ok": true
+    },
+    {
+      "k": "色盲调色板写入 CFG",
+      "ok": true,
+      "extra": {
+        "id": "colorblind",
+        "rgb": [
+          230,
+          159,
+          0
+        ]
+      }
+    },
+    {
+      "k": "预览块数滑块扩到 3 块",
+      "ok": true,
+      "extra": {
+        "n": 3,
+        "len": 3,
+        "synced": true
+      }
+    },
+    {
+      "k": "三槽 canvas 可见",
+      "ok": true
+    },
+    {
+      "k": "颜色重复偏置生效",
+      "ok": true,
+      "extra": {
+        "chance": 1,
+        "colors": [
+          3,
+          3,
+          3
+        ],
+        "last": 3
+      }
+    },
+    {
+      "k": "自动演示开关 写入 CFG",
+      "ok": true,
+      "extra": {
+        "from": false,
+        "to": true,
+        "key": "AUTOPLAY"
+      }
+    },
+    {
+      "k": "自动重开开关 写入 CFG",
+      "ok": true,
+      "extra": {
+        "from": false,
+        "to": true,
+        "key": "AUTO_RESTART"
+      }
+    },
+    {
+      "k": "随机行序开关 写入 CFG",
+      "ok": true,
+      "extra": {
+        "from": false,
+        "to": true,
+        "key": "SAND_ROW_SHUFFLE"
+      }
+    },
+    {
+      "k": "防穿墙开关 写入 CFG",
+      "ok": true,
+      "extra": {
+        "from": true,
+        "to": false,
+        "key": "SAND_NO_TUNNEL"
+      }
+    },
+    {
+      "k": "Bot 落点决策可执行",
+      "ok": true,
+      "extra": {
+        "ok": true,
+        "before": 0,
+        "after": 4,
+        "state": "playing"
+      }
+    },
+    {
+      "k": "旋转冷却阻止连转",
+      "ok": true,
+      "extra": {
+        "a": true,
+        "b": false,
+        "cd": 200
+      }
+    },
+    {
+      "k": "消除动画两阶段参数齐备",
+      "ok": true,
+      "extra": {
+        "total": 340,
+        "white": 100,
+        "fade": 200,
+        "flash": 340
+      }
+    },
+    {
+      "k": "分级连消音可调用",
+      "ok": true,
+      "extra": {
+        "ok": true
+      }
+    },
+    {
+      "k": "模式切换不改难度参数",
+      "ok": true,
+      "extra": {
+        "modeCfg": {
+          "mode": "timed",
+          "grav": 130
+        },
+        "grav0": 130
+      }
+    },
+    {
+      "k": "新局采用所选模式",
+      "ok": true
+    },
+    {
+      "k": "限时模式到点判负",
+      "ok": true,
+      "extra": {
+        "state": "over",
+        "reason": "timeup",
+        "n": 1,
+        "mode": "timed"
+      }
+    },
+    {
+      "k": "按模式写入本地榜",
+      "ok": true,
+      "extra": {
+        "state": "over",
+        "reason": "timeup",
+        "n": 1,
+        "mode": "timed"
+      }
+    },
+    {
+      "k": "结算页显示前 N 局榜",
+      "ok": true
+    },
+    {
+      "k": "成绩分享码格式",
+      "ok": true,
+      "extra": {
+        "code": "SX5-5-TIMED-STANDARD-0-180-0-VO"
+      }
+    },
+    {
+      "k": "复制分享码按钮",
+      "ok": true
+    },
+    {
+      "k": "创新点页零 JS 错误",
+      "ok": true,
+      "extra": {
+        "errs7": []
+      }
+    },
+    {
+      "k": "禅模式恒速不加速",
+      "ok": true,
+      "extra": {
+        "mode": "zen",
+        "level": 1,
+        "gravMs": 130,
+        "state": "playing"
+      }
+    },
+    {
+      "k": "Clear40 达标记录用时",
+      "ok": true,
+      "extra": {
+        "mode": "clear40",
+        "done": true,
+        "at": 16.59999999999991,
+        "total": 40,
+        "state": "playing"
+      }
+    },
+    {
+      "k": "达标后继续游戏",
+      "ok": true,
+      "extra": {
+        "mode": "clear40",
+        "done": true,
+        "at": 16.59999999999991,
+        "total": 40,
+        "state": "playing"
+      }
+    },
+    {
+      "k": "防穿墙下仍 45° 平滑",
+      "ok": true,
+      "extra": {
+        "f": 6,
+        "maxStep": 1,
+        "holes": 0,
+        "floating": 0,
+        "stable": true
+      }
+    },
+    {
+      "k": "随机行序物理守恒不发散",
+      "ok": true,
+      "extra": {
+        "f": 6,
+        "total": 20,
+        "holes": 0,
+        "floating": 0,
+        "maxStep": 1
+      }
+    },
+    {
+      "k": "补充页零 JS 错误",
+      "ok": true,
+      "extra": {
+        "errs8": []
+      }
     }
   ],
   "errors": [],
@@ -543,8 +787,10 @@
     "/data/workspace/r46/shots/sandtrix-spanning.png",
     "/data/workspace/r46/shots/sandtrix-r3-enhanced.png",
     "/data/workspace/r46/shots/sandtrix-r4-sandpile.png",
-    "/data/workspace/r46/shots/sandtrix-r4-profile.png"
+    "/data/workspace/r46/shots/sandtrix-r4-profile.png",
+    "/data/workspace/r46/shots/sandtrix-r5-modes.png",
+    "/data/workspace/r46/shots/sandtrix-r5-cards.png"
   ],
   "ok": true,
-  "checkedAt": "2026-12-12T10:13:22.736Z"
+  "checkedAt": "2026-12-12T10:47:40.473Z"
 }

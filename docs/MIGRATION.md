@@ -108,3 +108,23 @@ Sun、Moon、Palette、RotateCcw、Keyboard、ChevronLeft/Right、Bolt、Star、
 | `src/index.css` | 物理卡片样式 |
 
 验证从 56 断言扩到 **75 断言全绿**；规则来源、A/B 数据与留口见 `docs/R4-SAND-PHYSICS.md`。
+
+---
+
+# 第 5 轮 · GitHub 同主题创新点移植
+
+用户问「GitHub 上有同主题项目吗，有的话看一下其他创新点并摘过来」。
+本轮直接调 GitHub API 检索 11 组关键词（去重 95 仓库）、读 README 与源码文件，
+纠正了上一轮委托调研因读不到 GitHub 页面而误判「几乎没有开源仓库」的结论。
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/game/config.js` | 13 项 R5 参数 + `PALETTES` 三档调色板 |
+| `src/game/game.js` | 模式计时与终止条件、预览队列（`nextQueue`/`consumeNext`/`fillQueue`）、`dupChance`、`botStep`/`evalPlacement`、`zenRelief`、旋转冷却、`onModeDone`/`onZenRelief` hooks |
+| `src/game/grid.js` | `sideFree` 防穿墙、`makeOrders` 随机行序、`clearTimers.total` 两阶段动画计时 |
+| `src/game/renderer.js` | 白闪→淡出两阶段消除渲染 |
+| `src/game/audio.js` | `clear(combo)` 四档分级连消音 |
+| `src/App.tsx` / `src/index.css` | 航志模式卡、三槽预览、自动化与实验卡、调色板、结算 Top5 榜与分享码、HUD 航志 chip |
+
+9 项移植及逐条来源、未摘清单与理由、105 断言实测见 `docs/R5-GITHUB-INNOVATIONS.md`。
+**只借鉴机制，不复制代码或素材**；`Grid.analyze()` 与 `src/drop-in/` 仍零改动。

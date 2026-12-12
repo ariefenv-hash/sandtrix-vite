@@ -6,7 +6,8 @@
 第 1 轮把经典脚本引擎转为 ESM、UI 用 `md3e-try/drop-in` 组件重新搭了一遍；
 **第 2 轮修正了原版「触底即消」的玩法错误**，改为 Sandtrix / Setris 正统的「同色横贯左右墙」规则；
 **第 3 轮做了全面体验增强**（7-bag、暂存、键盘连发、手势、难度预设、引导、里程碑、生涯统计、偏好记忆等）；
-**第 4 轮按 Sandtrix 维基规则重写流沙物理**，落地迅速摊成 45° 平滑斜状沙堆，并附剖面诊断与经典物理 A/B 对照。
+**第 4 轮按 Sandtrix 维基规则重写流沙物理**，落地迅速摊成 45° 平滑斜状沙堆，并附剖面诊断与经典物理 A/B 对照；
+**第 5 轮实查 GitHub 同主题仓库**，把模式系统 / 自动演示 Bot / 三块预览 / 色盲调色板 / 本地榜与分享码等 9 项创新移植过来。
 原版 11 文件原封不动留在 `legacy/sandtrix/`，随时可对照。
 
 ## 一键运行
@@ -65,6 +66,9 @@ Tailwind（v4）由宿主提供，满足 md3e drop-in README 里唯一保留的�
 | C / Shift | 暂存 / 交换当前方块（每块限一次） |
 | 回车 | 开始 / 结算后重开 |
 
+侧栏可选**航志模式**（无尽 / 限时 180s / 40 横贯 / 禅）与**自动演示 Bot**、自动重开；
+模式与三档难度是正交的两个轴，切换后下一局生效。
+
 按住 ← / → 会先等 150ms 再以 45ms 间隔连发（DAS/ARR，可在「按键连发间隔」里调）。
 手机浏览器（或打开「触屏按钮」开关）会出现移动 / 旋转 / 加速 / 直落按钮行；
 也可直接在棋盘上**左右滑移动、上滑旋转、下滑直落**。切到后台会自动暂停。
@@ -78,6 +82,30 @@ Tailwind（v4）由宿主提供，满足 md3e drop-in README 里唯一保留的�
 4. 计分：`横贯带颗粒数 × 12 × 连锁倍率`；6 秒内连续横贯倍率递增（x1 → x1.5 → x2 …），**每次连消额外延长 0.9 秒窗口**。
 5. 每 4 次消除提速一级，下落节奏加快 10ms，下限 48ms。
 6. 沙粒融入顶部红色警戒线，或沙块出生点被持续堵住，游戏结束。
+
+## 第 5 轮 · GitHub 同主题创新点移植
+
+实查 `api.github.com`，11 组关键词去重 **95 个仓库**，确认同题材开源生态存在且活跃：
+`Mjoyufull/Setrixtui`（★155，Rust/Ratatui）、`PascalCorpsman/sandtris`（★17）、
+`ask-tao/sand-tetris-h5`（★9，1:1 复刻 Sand Blast）、`lishuceo/sand-tetris`（★3，Phaser 双层网格）、
+`mxple/Sandtris-GBA`（★5）、`kkjusdoit/SandBlastCopy2026`（★6）、
+`sandtris/sandtris.github.io`（sandtris.com 的公开 p5.js 源码）等。完整清单、逐文件出处与
+「未摘清单」见 `docs/R5-GITHUB-INNOVATIONS.md`。
+
+**摘过来的 9 项**（只取机制设计，不复制代码/素材）：
+
+1. **模式 = 终止条件**：无尽 / 限时 180s / 40 横贯 / 禅（Setrixtui `-m` + 方块流沙禅模式）
+2. **Autoplay Bot + 自动重开**：枚举 4 旋转 × 全列落点，按同色邻接/靠墙/落点高度评分（Setrixtui `src/autoplay.rs`）
+3. **下 1~3 块预览队列**（Setrixtui 难度 1~3 块 / lishuceo 3 槽位）
+4. **颜色重复偏置 `dupChance`**（sandtris.com `sketch.js` / Setrixtui 40·20·8%）
+5. **色盲 / 高对比沙色调色板**（Setrixtui `--palette`，采用 Okabe-Ito 色板）
+6. **按模式分开的本地 Top5 榜 + 成绩分享码**（Setrixtui `highscores.rs` / PascalCorpsman / sandtris.com）
+7. **物理防穿墙 + 每行随机列序**（ask-tao `Board.ts` / kkjusdoit / sandtris.org）
+8. **消除两阶段动画 + 旋转冷却**（ask-tao `Config.ts`）
+9. **分级连消音效**（mxple/Sandtris-GBA 的 `combo1~4.raw`）
+
+没摘的（自由拖放、双层网格、每日挑战、静态砖与道具、行饱和度消行、自定义场地/外部主题文件、
+远端排行榜）都在报告里给了理由。横贯判定与 `src/drop-in/` 44 文件继续零改动。
 
 ## 第 4 轮 · 流沙物理（45° 平滑斜堆）
 
@@ -150,8 +178,9 @@ Tailwind（v4）由宿主提供，满足 md3e drop-in README 里唯一保留的�
 ## 边界（如实说明）
 
 - **逐轮边界**：第 1 轮只改模块形态与 UI；第 2 轮改消除判定与辅助层；第 3 轮改输入、
-  随机、节奏与反馈层；**第 4 轮按规则重写沙粒物理**。`analyze()` 判定自第 2 轮起零改动；
-  **形状库、52×84 网格、存档键始终原样**；音效引擎只追加方法、未改原有音色。
+  随机、节奏与反馈层；**第 4 轮按规则重写沙粒物理**；**第 5 轮移植 GitHub 同主题创新点**。
+  `analyze()` 判定自第 2 轮起零改动；**形状库、52×84 网格、存档键始终原样**；
+  音效引擎只追加/分档方法、未改合成器本体。
 - **正统规则来源**：Sandtrix / Setris 的「同色沙粒横贯全场」规则见 `docs/R2-FIX.md`；
   本仓按该规则重写，未照抄任何第三方实现代码。
 - **Tailwind 是宿主条件**：drop-in 组件用原子类表达布局，本仓已装 v4 并由 `@tailwindcss/vite` 扫描生成；若把 `src/drop-in/` 再搬去别的项目，需同样提供 Tailwind。
