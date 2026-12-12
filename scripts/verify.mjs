@@ -190,6 +190,58 @@ const grid6 = readFileSync(join(ROOT, 'src/game/grid.js'), 'utf8');
 ok(/var start = r \* COLS;/.test(grid6) && /cl\.maxC >= COLS - 1/.test(grid6),
    'R6 回潮：横贯判定被改动');
 
+// ⑥ 第 7 轮：主题色插件 / APK 混合壳 / 返回键穿透 / 图片取色
+const root7 = join(ROOT);
+const read7 = (p) => readFileSync(join(root7, p), 'utf8');
+const has7 = (p) => existsSync(join(root7, p));
+const my = 'mobile/local_modules/capacitor-material-you/';
+const bp = 'mobile/local_modules/capacitor-back-passthrough/';
+ok(has7(my + 'android/src/main/java/com/materialyou/capacitor/MaterialYouPlugin.java') &&
+   has7(my + 'src/definitions.ts') && has7(my + 'src/web.ts') && has7(my + 'README.md'),
+   'R7 缺主题色插件（名下仓库已应用的那个）');
+ok(/DynamicColors\.wrapContextIfAvailable|DynamicColors\.isDynamicColorAvailable/.test(read7(my + 'android/src/main/java/com/materialyou/capacitor/MaterialYouPlugin.java')) &&
+   /WallpaperColors/.test(read7(my + 'android/src/main/java/com/materialyou/capacitor/MaterialYouPlugin.java')),
+   'R7 主题色插件未走 Monet + 壁纸种子降级');
+for (const k of ['android/src/main/java/com/getcapacitor/passthrough/BackPassthroughPlugin.java', 'src/definitions.ts', 'src/web.ts', 'README.md', 'android/build.gradle']) {
+  ok(has7(bp + k), 'R7 缺返回键穿透插件 ' + k);
+}
+const bpJava = read7(bp + 'android/src/main/java/com/getcapacitor/passthrough/BackPassthroughPlugin.java');
+ok(/notifyListeners\("backPressed"/.test(bpJava) && /consumeBack/.test(bpJava), 'R7 插件缺 backPressed 事件/回报通道');
+const act = read7('mobile/patches/MainActivity.java');
+for (const k of ['passthroughBack', '__STX_BACK__', 'evaluateJavascript', 'goBack()', 'finish()']) {
+  ok(act.includes(k), 'R7 返回键穿透宿主缺 ' + k);
+}
+const fg = read7('mobile/patches/res/ic_launcher_foreground.xml');
+const ad = read7('mobile/patches/res/ic_launcher.xml');
+ok(fg.includes('<vector') && fg.includes('pathData') && !fg.includes('gradient'), 'R7 图标不是简洁矢量');
+ok(ad.includes('adaptive-icon') && ad.includes('monochrome'), 'R7 图标缺 adaptive/monochrome');
+const wf = read7('.github/workflows/build-apk.yml');
+for (const k of ['npx cap add android', 'setup-android.mjs', 'assembleDebug', 'upload-artifact']) {
+  ok(wf.includes(k), 'R7 APK 构建链缺 ' + k);
+}
+const setup = read7('mobile/scripts/setup-android.mjs');
+for (const k of ['capacitor.plugins.json', 'settings.gradle', 'assets/public', 'MainActivity.java', 'mipmap-anydpi-v26']) {
+  ok(setup.includes(k), 'R7 装配脚本缺 ' + k);
+}
+const app7 = read7('src/App.tsx');
+for (const k of ["'color',   name: '取色'", '上传图片识别主题色', '配置色彩方案', '读取系统动态色',
+                 'openSheet(\'color\')', 'analyzeImage', 'probeSystemColors', 'installBackPassthrough',
+                 'SCHEME_VARIANTS', 'rolesToCssVars', '色彩方案 ']) {
+  ok(app7.includes(k), 'App.tsx 缺 R7 能力 ' + k);
+}
+for (const [f, keys] of [
+  ['src/theme/imagePalette.ts', ['analyzeImage', 'deriveScheme', 'SCHEME_VARIANTS', 'SCHEME_ROLES', 'createImageBitmap']],
+  ['src/theme/materialYou.ts', ['probeSystemColors', 'rolesToCssVars', 'Plugins', 'isNativePlatform']],
+  ['src/theme/backPassthrough.ts', ['__STX_BACK__', 'popstate', 'installBackPassthrough']],
+]) {
+  const t = read7(f);
+  for (const k of keys) ok(t.includes(k), f + ' 缺 ' + k);
+}
+ok(has7('public/icon.svg') && has7('public/manifest.webmanifest'), 'R7 缺线上站矢量图标/清单');
+const grid7 = read7('src/game/grid.js');
+ok(/var start = r \* COLS;/.test(grid7) && /cl\.maxC >= COLS - 1/.test(grid7), 'R7 回潮：横贯判定被改动');
+ok(/max-height: min\(78vh/.test(read7('src/index.css')), 'R7 回潮：设置底页限高丢失');
+
 // ⑥ App.tsx 确实消费了 drop-in 组件
 const app = readFileSync(join(ROOT, 'src/App.tsx'), 'utf8');
 for (const k of ['AospRippleSurface', 'AospExpressiveSlider', 'AospExpressiveSwitch',
