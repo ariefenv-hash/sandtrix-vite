@@ -128,3 +128,21 @@ Sun、Moon、Palette、RotateCcw、Keyboard、ChevronLeft/Right、Bolt、Star、
 
 9 项移植及逐条来源、未摘清单与理由、105 断言实测见 `docs/R5-GITHUB-INNOVATIONS.md`。
 **只借鉴机制，不复制代码或素材**；`Grid.analyze()` 与 `src/drop-in/` 仍零改动。
+
+---
+
+# 第 6 轮 · 安卓式布局重排
+
+用户要求按普通安卓/谷歌类应用重排 UI，指出右侧管理块太多太长，
+并明确「应用图标 + 大标签名」开场头可以选择不采用（启动后应直接呈现内容）。
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/App.tsx` | 删除 brand-mark / 大标题 / 副标题 / `<h1>` / `M3LoadingIndicator`；新增 small app bar、常驻 `.stx-support`、M3 navigation bar、常驻 DOM 的 modal bottom sheet 与 3 个 primary tab 分组；Escape 一并收起底页 |
+| `src/index.css` | appbar / 紧凑 HUD / 短支持面板 / navbar / bottom sheet / tabs / 窄屏 3 列层级，`max-height: min(78vh, 720px)` |
+| `scripts/verify.mjs` | 新增 R6 静态闸门（不得回潮品牌头、必须具备新布局能力与限高规则） |
+| `verify_browser.cjs` | 新增 R6 实证页；前五轮断言改用分组内 `aria-label` 精确定位 |
+
+9 张卡 / 660px → 3 张常驻卡 / 444px + 6 张管理卡收进底页；
+棋盘上沿 y=167；滑块 9 / 开关 10 计数不回潮。
+详细取舍、实测与留口见 `docs/R6-ANDROID-LAYOUT.md`。

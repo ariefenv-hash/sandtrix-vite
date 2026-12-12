@@ -13,11 +13,10 @@ import { buildM3Theme, hexToRgb01, type M3ThemeTokens } from './drop-in/aosp/dyn
 import { AospRippleSurface } from './drop-in/components/AospRippleSurface';
 import { AospExpressiveSlider } from './drop-in/components/AospExpressiveSlider';
 import { AospExpressiveSwitch } from './drop-in/components/AospExpressiveSwitch';
-import { M3LoadingIndicator } from './drop-in/components/M3LoadingIndicator';
 import {
   Play, Pause, RefreshCw, Volume2, Sliders, Sun, Moon, Palette,
   RotateCcw, Keyboard, ChevronLeft, ChevronRight, Bolt, Star, X, Check,
-  Archive, Hand, Shield, Heart, Clock, SkipForward, Shuffle, Copy, Share2,
+  Archive, Hand, Shield, Heart, Clock, SkipForward, Shuffle, Copy, Share2, FileText,
 } from './drop-in/icons';
 
 type OverlayKind = 'start' | 'paused' | 'over' | null;
@@ -63,6 +62,13 @@ const MODES: ModeDef[] = [
   { id: 'clear40',  name: '40 横贯', hint: '比达标用时',  icon: Star },
   { id: 'zen',      name: '禅',     hint: '恒速不判负',   icon: Shield },
 ];
+/* 第 6 轮：设置底页的三个分组，避免右侧管理块无限变长 */
+const SHEET_TABS = [
+  { id: 'play',    name: '玩法', icon: Play },
+  { id: 'physics', name: '物理', icon: Sliders },
+  { id: 'look',    name: '外观', icon: Palette },
+];
+
 const PALETTE_NAMES = [
   { id: 'normal', name: '普通' },
   { id: 'high-contrast', name: '高对比' },
@@ -305,6 +311,8 @@ export default function App() {
   const [scores, setScores] = useState<ScoreEntry[]>([]);
   const [shareCode, setShareCode] = useState<string>('');
   const [finalMs, setFinalMs] = useState<number>(0);
+  const [sheetOpen, setSheetOpen] = useState<boolean>(false);
+  const [sheetTab, setSheetTab] = useState<string>('play');
   const [toasts, setToasts] = useState<{ key: number; title: string; desc: string }[]>([]);
   const [nearHint, setNearHint] = useState('');
   const [liveMsg, setLiveMsg] = useState('');
@@ -593,7 +601,7 @@ export default function App() {
       else if (key === 'Enter') {
         if (G.state === 'menu' || G.state === 'over') restart();
         else if (G.state === 'paused') togglePause();
-      } else if (key === 'Escape') { setAbout(false); stopRepeat(); }
+      } else if (key === 'Escape') { setAbout(false); setSheetOpen(false); stopRepeat(); }
     };
     const onUp = (ev: KeyboardEvent) => {
       const e = engineRef.current;
@@ -686,6 +694,13 @@ export default function App() {
   const applyAutoRestart = useCallback((v: boolean) => { CFG.AUTO_RESTART = v; setAutoRestart(v); }, []);
   const applyRowShuffle = useCallback((v: boolean) => { CFG.SAND_ROW_SHUFFLE = v; setRowShuffle(v); }, []);
   const applyNoTunnel = useCallback((v: boolean) => { CFG.SAND_NO_TUNNEL = v; setNoTunnel(v); }, []);
+
+  /* 第 6 轮：按安卓习惯把管理项收进底部设置页，主区只留对局内容 */
+  const openSheet = useCallback((tab: string) => {
+    setSheetTab(tab);
+    setSheetOpen(true);
+    setLiveMsg('设置：' + (SHEET_TABS.find(t => t.id === tab)?.name || tab));
+  }, []);
 
   const copyShare = useCallback(() => {
     if (!shareCode) return;
@@ -809,24 +824,36 @@ export default function App() {
       data-reduced={reducedMotion ? 'true' : 'false'}>
       <div className="stx-shell">
 
-        {/* ---------- 标题栏 ---------- */}
-        <header className="stx-header">
-          <div className="stx-brand">
-            <div className="stx-brand-mark"><M3LoadingIndicator theme={theme} indicatorSize={26} containerSize={38} indicatorColors={[theme.primary, theme.tertiary]} /></div>
-            <div>
-              <h1 className="stx-title">流沙方块</h1>
-              <p className="stx-subtitle">SAND·TRIX — 会流动坍塌的俄罗斯方块</p>
-            </div>
-          </div>
-          <div className="stx-header-actions">
-            <AospRippleSurface className="stx-icon-btn" role="button" tabIndex={0}
+        {/* ---------- 第 6 轮：M3 small top app bar ----------
+            刻意不采用「应用图标 + 大标签标题」的开场头：从图标启动后应直接看到内容。
+            这里只有一行小标题与必要操作图标，无 launcher icon、无 large/medium 折叠标题。 */}
+        <header className="stx-appbar">
+          <span className="stx-appbar-label">流沙方块</span>
+          <div className="stx-appbar-actions">
+            <AospRippleSurface className="stx-icon-btn stx-icon-btn-sm" role="button" tabIndex={0}
+              ariaLabel={gameState === 'paused' ? '继续' : '暂停'} onClick={togglePause} {...ripple}>
+              {gameState === 'paused' ? <Play size={18} /> : <Pause size={18} />}
+            </AospRippleSurface>
+            <AospRippleSurface className="stx-icon-btn stx-icon-btn-sm" role="button" tabIndex={0}
+              ariaLabel="重新开始" onClick={restart} {...ripple}>
+              <RotateCcw size={18} />
+            </AospRippleSurface>
+            <AospRippleSurface className="stx-icon-btn stx-icon-btn-sm" role="button" tabIndex={0}
+              ariaLabel="切换音效" onClick={toggleMute} {...ripple}>
+              <Volume2 size={18} />
+            </AospRippleSurface>
+            <AospRippleSurface className="stx-icon-btn stx-icon-btn-sm" role="button" tabIndex={0}
               ariaLabel={dark ? '切换浅色主题' : '切换深色主题'}
               onClick={() => setDark(d => !d)} {...ripple}>
-              {dark ? <Sun size={20} /> : <Moon size={20} />}
+              {dark ? <Sun size={18} /> : <Moon size={18} />}
             </AospRippleSurface>
-            <AospRippleSurface className="stx-icon-btn" role="button" tabIndex={0}
+            <AospRippleSurface className="stx-icon-btn stx-icon-btn-sm" role="button" tabIndex={0}
+              ariaLabel="打开设置" onClick={() => openSheet('play')} {...ripple}>
+              <Sliders size={18} />
+            </AospRippleSurface>
+            <AospRippleSurface className="stx-icon-btn stx-icon-btn-sm" role="button" tabIndex={0}
               ariaLabel="关于与迁移说明" onClick={() => setAbout(true)} {...ripple}>
-              <Sliders size={20} />
+              <FileText size={18} />
             </AospRippleSurface>
           </div>
         </header>
@@ -966,7 +993,8 @@ export default function App() {
           </div>
 
           {/* ---------- 侧栏 ---------- */}
-          <aside className="stx-side">
+          {/* ---------- 第 6 轮：常驻支持面板（只放局内信息，不再是管理长列） ---------- */}
+          <aside className="stx-support" aria-label="局内信息">
             <div className="stx-card stx-next-card">
               <div className="stx-card-head"><h3>下 {previewCount} 块</h3><span className="stx-card-badge">NEXT</span></div>
               <div className="stx-next-row">
@@ -985,6 +1013,75 @@ export default function App() {
               </AospRippleSurface>
             </div>
 
+            <div className="stx-card stx-sand-card">
+              <div className="stx-card-head"><h3>沙堆剖面</h3><Sliders size={16} /></div>
+              <canvas ref={profileCanvasRef} id="sand-profile" width="208" height="64" className="stx-profile" />
+              <p className="stx-sand-diag" ref={diagRef}>悬空 0 · 孔洞 0 · 覆盖 0/52 列 · 0 粒</p>
+            </div>
+          </aside>
+        </section>
+
+        {/* ---------- 触屏控制 ---------- */}
+        <section className={'stx-touch' + (showTouch ? ' forced' : '')} aria-label="触屏控制">
+          <div className="stx-t-wrap" {...touchActions.left}>
+            <AospRippleSurface className="stx-t-btn" role="button" ariaLabel="左移" {...ripple}><ChevronLeft size={22} /></AospRippleSurface>
+          </div>
+          <div className="stx-t-wrap" {...touchActions.rot}>
+            <AospRippleSurface className="stx-t-btn" role="button" ariaLabel="旋转" {...ripple}><RotateCcw size={20} /></AospRippleSurface>
+          </div>
+          <div className="stx-t-wrap" {...touchActions.right}>
+            <AospRippleSurface className="stx-t-btn" role="button" ariaLabel="右移" {...ripple}><ChevronRight size={22} /></AospRippleSurface>
+          </div>
+          <div className="stx-t-wrap" {...touchActions.down}>
+            <AospRippleSurface className="stx-t-btn" role="button" ariaLabel="加速下坠" {...ripple}><ChevronDownIcon /></AospRippleSurface>
+          </div>
+          <div className="stx-t-wrap" {...touchActions.drop}>
+            <AospRippleSurface className="stx-t-btn" role="button" ariaLabel="直落" {...ripple}><Bolt size={20} /></AospRippleSurface>
+          </div>
+        </section>
+
+        {/* ---------- 第 6 轮：M3 navigation bar（3 个目的地） ---------- */}
+        <nav className="stx-navbar" aria-label="主导航">
+          <AospRippleSurface className="stx-nav-item active" role="button" tabIndex={0}
+            ariaLabel="导航 对局" onClick={() => { setSheetOpen(false); boardRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }} {...ripple}>
+            <Play size={20} /> 对局
+          </AospRippleSurface>
+          <AospRippleSurface className="stx-nav-item" role="button" tabIndex={0}
+            ariaLabel="导航 设置" onClick={() => openSheet('play')} {...ripple}>
+            <Sliders size={20} /> 设置
+          </AospRippleSurface>
+          <AospRippleSurface className="stx-nav-item" role="button" tabIndex={0}
+            ariaLabel="导航 关于" onClick={() => setAbout(true)} {...ripple}>
+            <FileText size={20} /> 关于
+          </AospRippleSurface>
+        </nav>
+      </div>
+
+      {/* ---------- 第 6 轮：M3 modal bottom sheet（设置分组） ----------
+          管理项不再堆在右侧长列里：三个 primary tab 分组，底页限高内滚，
+          从底部滑入、带 drag handle 与 scrim，Escape / 点击遮罩 / 关闭按钮均可收起。 */}
+      <div className={'stx-sheet-backdrop' + (sheetOpen ? ' open' : '')}
+        aria-hidden={!sheetOpen} onClick={() => setSheetOpen(false)}>
+          <section className="stx-sheet" role="dialog" aria-modal="true" aria-label="设置"
+            onClick={ev => ev.stopPropagation()}>
+            <div className="stx-sheet-handle" aria-hidden="true" />
+            <div className="stx-sheet-head">
+              <h2 className="stx-sheet-title">设置</h2>
+              <AospRippleSurface className="stx-icon-btn stx-icon-btn-sm" role="button" tabIndex={0}
+                ariaLabel="关闭设置" onClick={() => setSheetOpen(false)} {...ripple}><X size={18} /></AospRippleSurface>
+            </div>
+            <div className="stx-sheet-tabs" role="tablist" aria-label="设置分组">
+              {SHEET_TABS.map(t => (
+                <AospRippleSurface key={t.id}
+                  className={'stx-sheet-tab' + (sheetTab === t.id ? ' active' : '')}
+                  role="tab" tabIndex={0} aria-selected={sheetTab === t.id}
+                  ariaLabel={'设置分组 ' + t.name} onClick={() => setSheetTab(t.id)} {...ripple}>
+                  <t.icon size={16} /> {t.name}
+                </AospRippleSurface>
+              ))}
+            </div>
+            <div className="stx-sheet-body">
+              <div className="stx-sheet-page" style={{ display: sheetTab === 'play' ? undefined : 'none' }}>
             <div className="stx-card">
               <div className="stx-card-head"><h3>操控台</h3><Keyboard size={16} /></div>
               <div className="stx-action-row">
@@ -1046,21 +1143,6 @@ export default function App() {
             </div>
 
             <div className="stx-card">
-              <div className="stx-card-head"><h3>航律调参</h3><Sliders size={16} /></div>
-              <AospExpressiveSlider label="起始下落节奏" value={gravityStart} min={80} max={200} step={5}
-                unit="ms" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyGravity} />
-              <AospExpressiveSlider label="连锁窗口" value={comboWindow} min={3} max={10} step={0.5}
-                unit="s" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyCombo} />
-              <AospExpressiveSlider label="每级提速" value={gravityStep} min={5} max={20} step={1}
-                unit="ms" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyStep} />
-              <AospExpressiveSlider label="横贯最小沙粒" value={minGrains} min={6} max={40} step={2}
-                unit="粒" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyMinGrains} />
-              <AospExpressiveSlider label="按键连发间隔" value={arr} min={20} max={120} step={5}
-                unit="ms" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyArr} />
-              <p className="stx-card-note stx-card-note-tight">沙堆静止 3 帧后才判定；落点阴影与底部光带辅助对齐左右墙。</p>
-            </div>
-
-            <div className="stx-card">
               <div className="stx-card-head"><h3>难度预设</h3><SkipForward size={16} /></div>
               <div className="stx-diff-row">
                 {DIFFICULTIES.map(d => (
@@ -1073,26 +1155,6 @@ export default function App() {
                 ))}
               </div>
               <p className="stx-card-note stx-card-note-tight">一键切换起始节奏、提速步长与连锁窗口；偏好会记住。</p>
-            </div>
-
-            <div className="stx-card stx-sand-card">
-              <div className="stx-card-head"><h3>流沙物理</h3><Sliders size={16} /></div>
-              <canvas ref={profileCanvasRef} id="sand-profile" width="208" height="64" className="stx-profile" />
-              <p className="stx-sand-diag" ref={diagRef}>悬空 0 · 孔洞 0 · 覆盖 0/52 列 · 0 粒</p>
-              <AospExpressiveSlider label="休止角档位" value={repose} min={1} max={3} step={1}
-                unit="格" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyRepose} />
-              <AospExpressiveSlider label="松弛子步" value={substeps} min={1} max={4} step={1}
-                unit="步" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applySubsteps} />
-              <div className="stx-switch-row">
-                <span className="stx-switch-label"><Heart size={15} /> 经典随机沙</span>
-                <AospExpressiveSwitch
-                  checked={classicSand} onChange={applyClassicSand}
-                  ariaLabel="经典随机沙开关" showIcons {...ripple}
-                  accentHex={theme.primary} onPrimaryHex={theme.onPrimary}
-                  inactiveTrackHex={theme.surfaceContainerHighest} outlineHex={theme.outline}
-                />
-              </div>
-              <p className="stx-card-note stx-card-note-tight">默认确定性下散：朝更低谷滑、沿 45° 连续滚落、峭差回填。打开「经典随机沙」可 A/B 对照旧物理。</p>
             </div>
 
             <div className="stx-card">
@@ -1114,7 +1176,38 @@ export default function App() {
             </div>
 
             <div className="stx-card">
+              <div className="stx-card-head"><h3>航律调参</h3><Sliders size={16} /></div>
+              <AospExpressiveSlider label="起始下落节奏" value={gravityStart} min={80} max={200} step={5}
+                unit="ms" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyGravity} />
+              <AospExpressiveSlider label="连锁窗口" value={comboWindow} min={3} max={10} step={0.5}
+                unit="s" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyCombo} />
+              <AospExpressiveSlider label="每级提速" value={gravityStep} min={5} max={20} step={1}
+                unit="ms" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyStep} />
+              <AospExpressiveSlider label="横贯最小沙粒" value={minGrains} min={6} max={40} step={2}
+                unit="粒" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyMinGrains} />
+              <AospExpressiveSlider label="按键连发间隔" value={arr} min={20} max={120} step={5}
+                unit="ms" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyArr} />
+              <p className="stx-card-note stx-card-note-tight">沙堆静止 3 帧后才判定；落点阴影与底部光带辅助对齐左右墙。</p>
+            </div>
+              </div>
+              <div className="stx-sheet-page" style={{ display: sheetTab === 'physics' ? undefined : 'none' }}>
+                <p className="stx-sheet-lead">沙粒物理的高级调参；常驻剖面诊断在棋盘右侧。</p>
+            <div className="stx-card">
               <div className="stx-card-head"><h3>自动化与实验</h3><Bolt size={16} /></div>
+              <AospExpressiveSlider label="休止角档位" value={repose} min={1} max={3} step={1}
+                unit="格" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyRepose} />
+              <AospExpressiveSlider label="松弛子步" value={substeps} min={1} max={4} step={1}
+                unit="步" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applySubsteps} />
+              <div className="stx-switch-row">
+                <span className="stx-switch-label"><Heart size={15} /> 经典随机沙</span>
+                <AospExpressiveSwitch
+                  checked={classicSand} onChange={applyClassicSand}
+                  ariaLabel="经典随机沙开关" showIcons {...ripple}
+                  accentHex={theme.primary} onPrimaryHex={theme.onPrimary}
+                  inactiveTrackHex={theme.surfaceContainerHighest} outlineHex={theme.outline}
+                />
+              </div>
+              <p className="stx-card-note stx-card-note-tight">默认确定性下散：朝更低谷滑、沿 45° 连续滚落、峭差回填。打开「经典随机沙」可 A/B 对照旧物理。</p>
               <AospExpressiveSlider label="预览块数" value={previewCount} min={1} max={3} step={1}
                 unit="块" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyPreviewCount} />
               <AospExpressiveSlider label="颜色重复偏置" value={dupChance} min={0} max={0.6} step={0.05}
@@ -1151,7 +1244,9 @@ export default function App() {
                 Bot 枚举所有旋转×列落点、优先贴同色沙带；随机行序与防穿墙来自同类仓库的物理细节。
               </p>
             </div>
-
+                <p className="stx-sheet-lead">剖面折线常驻在棋盘右侧支持面板；休止角档位、松弛子步与「经典随机沙」A/B 收在本分组。</p>
+              </div>
+              <div className="stx-sheet-page" style={{ display: sheetTab === 'look' ? undefined : 'none' }}>
             <div className="stx-card stx-theme-card">
               <div className="stx-card-head"><h3>动态取色</h3><Palette size={16} /></div>
               <p className="stx-card-note">HCT · tonal_spot · 由种子色实时派生整套 tonal palette</p>
@@ -1174,33 +1269,14 @@ export default function App() {
                 ))}
               </div>
             </div>
-          </aside>
+                <footer className="stx-foot stx-foot-in-sheet">
+                  <p>同色沙粒横贯左右墙才整带消散 · 落地摊成 45° 平滑斜堆 · 连锁有倍率</p>
+                  <p className="stx-foot-meta">Vite + React · M3 Expressive / AOSP17 drop-in（44 文件原样复制，未改动源仓） ·
+                    模式 / Bot / 三块预览 / 本地榜 / 分享码 / 45° 休止角物理 · <a href="sandtrix-source.zip" download>源码包</a></p>
+                </footer>
+              </div>
+            </div>
         </section>
-
-        {/* ---------- 触屏控制 ---------- */}
-        <section className={'stx-touch' + (showTouch ? ' forced' : '')} aria-label="触屏控制">
-          <div className="stx-t-wrap" {...touchActions.left}>
-            <AospRippleSurface className="stx-t-btn" role="button" ariaLabel="左移" {...ripple}><ChevronLeft size={22} /></AospRippleSurface>
-          </div>
-          <div className="stx-t-wrap" {...touchActions.rot}>
-            <AospRippleSurface className="stx-t-btn" role="button" ariaLabel="旋转" {...ripple}><RotateCcw size={20} /></AospRippleSurface>
-          </div>
-          <div className="stx-t-wrap" {...touchActions.right}>
-            <AospRippleSurface className="stx-t-btn" role="button" ariaLabel="右移" {...ripple}><ChevronRight size={22} /></AospRippleSurface>
-          </div>
-          <div className="stx-t-wrap" {...touchActions.down}>
-            <AospRippleSurface className="stx-t-btn" role="button" ariaLabel="加速下坠" {...ripple}><ChevronDownIcon /></AospRippleSurface>
-          </div>
-          <div className="stx-t-wrap" {...touchActions.drop}>
-            <AospRippleSurface className="stx-t-btn" role="button" ariaLabel="直落" {...ripple}><Bolt size={20} /></AospRippleSurface>
-          </div>
-        </section>
-
-        <footer className="stx-foot">
-          <p>同色沙粒横贯左右墙才整带消散 · 落地摊成 45° 平滑斜堆 · 只碰底部不会消除 · 连锁有倍率</p>
-          <p className="stx-foot-meta">Vite + React · M3 Expressive / AOSP17 drop-in（44 文件原样复制，未改动源仓） ·
-            模式 / Bot / 三块预览 / 本地榜 / 分享码 / 45° 休止角物理 · <a href="sandtrix-source.zip" download>源码包</a></p>
-        </footer>
       </div>
 
       {/* ---------- 第 3 轮：里程碑 toast / 无障碍播报 ---------- */}

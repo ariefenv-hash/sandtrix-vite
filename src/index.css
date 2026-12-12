@@ -390,3 +390,163 @@ body { background: #10131c; }
   max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .stx-ov-share .stx-icon-btn { width: 30px; height: 30px; flex: none; }
+
+/* ============================================================
+ * 第 6 轮 · 按 Android / Google 应用习惯重排
+ * ------------------------------------------------------------
+ *  · small top app bar：无 launcher 图标、无大标签标题、无副标题
+ *    （从图标启动后直接呈现内容，不做 medium/large 折叠标题）
+ *  · 右侧管理长列 → 常驻支持面板（局内信息）+ modal bottom sheet（设置分组）
+ *  · M3 navigation bar：3 个目的地，含 active indicator
+ *  · HUD 收紧为单行横向滚动，主指标大字 / 次指标小字
+ * 本节放在文件末尾，覆盖前文同选择器；窄屏规则一并收口在最末。
+ * ============================================================ */
+.stx-shell { max-width: 1180px; padding: 12px 14px 104px; gap: 12px; }
+
+/* ---------- small top app bar ---------- */
+.stx-appbar {
+  position: sticky; top: 0; z-index: 12;
+  min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 4px 6px 4px 12px; border-radius: 20px;
+  background: var(--m3-surface-container); border: 1px solid var(--m3-outline-variant);
+}
+.stx-appbar-label { font-size: 16px; font-weight: 650; letter-spacing: .5px; color: var(--m3-on-surface); }
+.stx-appbar-actions { display: flex; align-items: center; gap: 4px; }
+.stx-icon-btn.stx-icon-btn-sm { width: 36px; height: 36px; border-radius: 12px; border: none; background: transparent; }
+
+/* ---------- 紧凑 HUD（主指标 / 次指标分层） ---------- */
+.stx-hud {
+  gap: 8px; flex-wrap: nowrap; justify-content: flex-start;
+  overflow-x: auto; padding-bottom: 2px; scrollbar-width: none;
+}
+.stx-hud::-webkit-scrollbar { display: none; }
+.stx-hud .stx-chip { min-width: 96px; padding: 8px 12px; border-radius: 16px; flex: none; }
+.stx-hud .stx-chip-value { font-size: 18px; }
+.stx-hud .stx-chip:nth-child(2),
+.stx-hud .stx-chip:nth-child(3),
+.stx-hud .stx-chip:nth-child(7),
+.stx-hud .stx-chip:nth-child(9) { min-width: 76px; padding: 7px 10px; background: transparent; }
+.stx-hud .stx-chip:nth-child(2) .stx-chip-value,
+.stx-hud .stx-chip:nth-child(3) .stx-chip-value,
+.stx-hud .stx-chip:nth-child(7) .stx-chip-value,
+.stx-hud .stx-chip:nth-child(9) .stx-chip-value { font-size: 15px; }
+.stx-hud .stx-chip:nth-child(n) .stx-chip-label { font-size: 10px; letter-spacing: 1px; }
+
+/* ---------- 舞台与常驻支持面板 ---------- */
+.stx-stage { gap: 14px; }
+.stx-support {
+  width: 216px; flex: none; display: flex; flex-direction: column; gap: 10px;
+}
+.stx-support .stx-card { padding: 12px 13px; border-radius: 20px; }
+.stx-support .stx-card-head { margin-bottom: 8px; }
+.stx-support .stx-card-note-tight { font-size: 10.5px; }
+.stx-support .stx-next-row { gap: 4px; }
+.stx-support .stx-profile { height: 56px; }
+
+/* ---------- M3 navigation bar ---------- */
+.stx-navbar {
+  position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+  z-index: 14; width: min(520px, calc(100% - 24px));
+  height: 68px; display: flex; align-items: center; justify-content: space-around; gap: 4px;
+  padding: 6px 10px; border-radius: 24px;
+  background: var(--m3-surface-container); border: 1px solid var(--m3-outline-variant);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, .28);
+}
+.stx-nav-item {
+  flex: 1; height: 56px; border-radius: 18px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--m3-on-surface-variant); font-size: 11px; font-weight: 650; letter-spacing: .5px;
+}
+.stx-nav-item > div {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; width: 100%; height: 100%;
+}
+.stx-nav-item.active { background: var(--m3-secondary-container); color: var(--m3-on-surface); }
+.stx-nav-item.active > div::before {
+  content: ''; position: absolute; width: 56px; height: 30px; border-radius: 999px;
+  background: var(--m3-secondary-container); z-index: -1;
+}
+.stx-nav-item { position: relative; }
+
+/* ---------- M3 modal bottom sheet ---------- */
+.stx-sheet-backdrop {
+  position: fixed; inset: 0; z-index: 30;
+  display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(0, 0, 0, .48); backdrop-filter: blur(4px);
+}
+.stx-sheet {
+  width: min(560px, 100%); max-height: min(78vh, 720px);
+  display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 28px 28px 0 0;
+  background: var(--m3-surface-container-low);
+  border: 1px solid var(--m3-outline-variant); border-bottom: none;
+  box-shadow: 0 -18px 56px rgba(0, 0, 0, .4);
+  animation: stx-sheet-in 260ms cubic-bezier(.2, .8, .3, 1) both;
+}
+@keyframes stx-sheet-in { from { transform: translateY(26px); opacity: .6; } to { transform: none; opacity: 1; } }
+.stx-sheet-handle {
+  width: 34px; height: 4px; border-radius: 999px; flex: none;
+  margin: 10px auto 2px; background: var(--m3-outline-variant);
+}
+.stx-sheet-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 4px 18px 8px 22px; flex: none;
+}
+.stx-sheet-title { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: .5px; }
+.stx-sheet-tabs {
+  display: flex; flex: none; padding: 0 12px;
+  border-bottom: 1px solid var(--m3-outline-variant);
+}
+.stx-sheet-tab {
+  flex: 1; height: 46px; border-radius: 0; position: relative;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--m3-on-surface-variant); font-size: 13px; font-weight: 650;
+}
+.stx-sheet-tab > div {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; height: 100%;
+}
+.stx-sheet-tab.active { color: var(--m3-primary); }
+.stx-sheet-tab.active::after {
+  content: ''; position: absolute; bottom: 0; left: 18%; right: 18%;
+  height: 3px; border-radius: 3px 3px 0 0; background: var(--m3-primary);
+}
+.stx-sheet-body { flex: 1; overflow-y: auto; padding: 14px 16px 28px; }
+.stx-sheet-page { display: flex; flex-direction: column; gap: 12px; }
+.stx-sheet-page .stx-card { padding: 14px 16px; }
+.stx-sheet-lead { margin: 0; font-size: 11.5px; line-height: 1.6; color: var(--m3-on-surface-variant); }
+.stx-foot-in-sheet { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--m3-outline-variant); text-align: left; letter-spacing: 0; }
+.stx-root[data-reduced="true"] .stx-sheet { animation: none; }
+
+/* ---------- 窄屏收口（放在最后，覆盖前文 media） ---------- */
+@media (max-width: 960px) {
+  .stx-stage { flex-direction: column; align-items: center; }
+  .stx-support {
+    width: min(472px, 100%); display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  }
+  .stx-support .stx-card { padding: 10px; }
+  .stx-support .stx-card-head { letter-spacing: 0; }
+  .stx-support .stx-card-head h3 { font-size: 11px; letter-spacing: 1px; }
+  .stx-support .stx-card-note-tight { display: none; }
+  .stx-support .stx-switch-row { padding: 2px 0; }
+  .stx-support .stx-profile { height: 48px; }
+  .stx-appbar { border-radius: 16px; }
+  .stx-sheet { max-height: min(82vh, 760px); }
+}
+
+/* R6：底页常驻 DOM、按需显隐，保证控件计数稳定且无卸载开销 */
+.stx-sheet-backdrop { display: none; }
+.stx-sheet-backdrop.open { display: flex; }
+
+/* R6：窄屏把局内预览条放到棋盘上方（安卓游戏常见信息层级），
+   避免固定底栏压住首屏内容 */
+@media (max-width: 960px) {
+  .stx-support { order: -1; gap: 6px; }
+  .stx-support .stx-card { padding: 8px; border-radius: 16px; }
+  .stx-support .stx-card-head { margin-bottom: 4px; }
+  .stx-support .stx-profile { height: 40px; }
+  .stx-support .stx-sand-diag { margin: 4px 0 0; font-size: 9.5px; line-height: 1.35; }
+  .stx-support .stx-next-row { gap: 3px; }
+  .stx-support .stx-hold-btn { height: 28px; margin-top: 6px; font-size: 10.5px; }
+}

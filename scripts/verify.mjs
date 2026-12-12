@@ -169,10 +169,31 @@ for (const k of ['MODES','PALETTE_NAMES','makeShareCode','topScores','drawNextQu
 ok(/var start = r \* COLS;/.test(grid5) && /cl\.maxC >= COLS - 1/.test(grid5),
    'R5 回潮：横贯判定被改动');
 
+// ⑥ 第 6 轮：安卓式布局重排（不采用应用图标 + 大标签开场头）
+const app6 = readFileSync(join(ROOT, 'src/App.tsx'), 'utf8');
+const css6 = readFileSync(join(ROOT, 'src/index.css'), 'utf8');
+ok(!app6.includes('stx-brand-mark') && !app6.includes('stx-subtitle') && !/<h1/.test(app6),
+   'R6 回潮：仍把应用图标/大标签名堆在内容最上侧');
+ok(!app6.includes('M3LoadingIndicator'), 'R6 回潮：top bar 仍有品牌图形');
+ok(!app6.includes('<aside className="stx-side">'), 'R6 回潮：右侧管理长列仍在');
+for (const k of ['stx-appbar', 'stx-appbar-label', '打开设置', 'stx-navbar', '导航 设置',
+                 'SHEET_TABS', 'stx-sheet-backdrop', 'stx-sheet-tabs', 'stx-sheet-page',
+                 'stx-support', '关闭设置', 'openSheet', 'setSheetOpen(false)']) {
+  ok(app6.includes(k), 'App.tsx 缺 R6 布局能力 ' + k);
+}
+for (const k of ['.stx-appbar {', '.stx-navbar {', '.stx-sheet {', '.stx-support {', '@keyframes stx-sheet-in']) {
+  ok(css6.includes(k), 'index.css 缺 R6 布局样式 ' + k);
+}
+ok(/max-height: min\(78vh/.test(css6), 'R6 设置底页未限高内滚');
+// 引擎与判定层零改动
+const grid6 = readFileSync(join(ROOT, 'src/game/grid.js'), 'utf8');
+ok(/var start = r \* COLS;/.test(grid6) && /cl\.maxC >= COLS - 1/.test(grid6),
+   'R6 回潮：横贯判定被改动');
+
 // ⑥ App.tsx 确实消费了 drop-in 组件
 const app = readFileSync(join(ROOT, 'src/App.tsx'), 'utf8');
 for (const k of ['AospRippleSurface', 'AospExpressiveSlider', 'AospExpressiveSwitch',
-                 'M3LoadingIndicator', 'buildM3Theme', './drop-in/icons']) {
+                 'buildM3Theme', './drop-in/icons']) {
   ok(app.includes(k), 'App.tsx 未使用 ' + k);
 }
 for (const k of ['drawHold','DIFFICULTIES','onMilestone','onNearSpan','visibilitychange',

@@ -18,7 +18,7 @@
       "k": "drop-in 图标 / 加载指示器 SVG",
       "ok": true,
       "extra": {
-        "svg": 53
+        "svg": 63
       }
     },
     {
@@ -278,7 +278,7 @@
       "k": "C 键暂存生效",
       "ok": true,
       "extra": {
-        "shape": 8,
+        "shape": 2,
         "canHold": false
       }
     },
@@ -286,8 +286,8 @@
       "k": "同一块只能暂存一次",
       "ok": true,
       "extra": {
-        "hold1": 8,
-        "hold2": 8
+        "hold1": 2,
+        "hold2": 2
       }
     },
     {
@@ -322,26 +322,26 @@
       "ok": true,
       "extra": {
         "from": 26,
-        "to": 19
+        "to": 20
       }
     },
     {
       "k": "悬停不误移动方块",
       "ok": true,
       "extra": {
-        "from": 19,
-        "hover": 19
+        "from": 20,
+        "hover": 20
       }
     },
     {
       "k": "棋盘右滑手势移动",
       "ok": true,
       "extra": {
-        "from": 19,
-        "to": 22,
+        "from": 20,
+        "to": 23,
         "box": {
-          "x": 290.515625,
-          "y": 0.25
+          "x": 317.515625,
+          "y": 217.75
         }
       }
     },
@@ -475,12 +475,12 @@
           0
         ],
         "classicDiff": [
-          8,
+          2,
           0,
-          4,
-          8,
-          8,
-          2
+          2,
+          6,
+          6,
+          4
         ]
       }
     },
@@ -582,11 +582,11 @@
       "extra": {
         "chance": 1,
         "colors": [
-          3,
-          3,
-          3
+          0,
+          0,
+          0
         ],
-        "last": 3
+        "last": 0
       }
     },
     {
@@ -734,7 +734,7 @@
       "extra": {
         "mode": "clear40",
         "done": true,
-        "at": 16.59999999999991,
+        "at": 16.600000000000136,
         "total": 40,
         "state": "playing"
       }
@@ -745,7 +745,7 @@
       "extra": {
         "mode": "clear40",
         "done": true,
-        "at": 16.59999999999991,
+        "at": 16.600000000000136,
         "total": 40,
         "state": "playing"
       }
@@ -778,6 +778,217 @@
       "extra": {
         "errs8": []
       }
+    },
+    {
+      "k": "不采用应用图标 + 大标签开场头",
+      "ok": true,
+      "extra": {
+        "brandMark": false,
+        "bigTitle": false,
+        "h1": 0,
+        "subtitle": false,
+        "barH": 56,
+        "labelSize": 16,
+        "labelText": "流沙方块",
+        "boardTop": 218
+      }
+    },
+    {
+      "k": "small top app bar 单行紧凑",
+      "ok": true,
+      "extra": {
+        "brandMark": false,
+        "bigTitle": false,
+        "h1": 0,
+        "subtitle": false,
+        "barH": 56,
+        "labelSize": 16,
+        "labelText": "流沙方块",
+        "boardTop": 218
+      }
+    },
+    {
+      "k": "启动后首屏直达对局内容",
+      "ok": true,
+      "extra": {
+        "boardTop": 218
+      }
+    },
+    {
+      "k": "常驻支持面板只留 3 张局内卡",
+      "ok": true,
+      "extra": {
+        "supportCards": 3,
+        "supportH": 427,
+        "boardH": 650,
+        "sheetCards": 6,
+        "navItems": 3,
+        "navActive": 1,
+        "tabs": 3,
+        "pages": 3,
+        "backdropDisplay": "none"
+      }
+    },
+    {
+      "k": "支持面板明显短于棋盘",
+      "ok": true,
+      "extra": {
+        "supportCards": 3,
+        "supportH": 427,
+        "boardH": 650,
+        "sheetCards": 6,
+        "navItems": 3,
+        "navActive": 1,
+        "tabs": 3,
+        "pages": 3,
+        "backdropDisplay": "none"
+      }
+    },
+    {
+      "k": "管理卡 6 张收进底页分组",
+      "ok": true,
+      "extra": {
+        "supportCards": 3,
+        "supportH": 427,
+        "boardH": 650,
+        "sheetCards": 6,
+        "navItems": 3,
+        "navActive": 1,
+        "tabs": 3,
+        "pages": 3,
+        "backdropDisplay": "none"
+      }
+    },
+    {
+      "k": "M3 底部导航 3 个目的地",
+      "ok": true,
+      "extra": {
+        "supportCards": 3,
+        "supportH": 427,
+        "boardH": 650,
+        "sheetCards": 6,
+        "navItems": 3,
+        "navActive": 1,
+        "tabs": 3,
+        "pages": 3,
+        "backdropDisplay": "none"
+      }
+    },
+    {
+      "k": "设置底页默认隐藏",
+      "ok": true,
+      "extra": {
+        "display": "none"
+      }
+    },
+    {
+      "k": "滑块/开关计数不回潮",
+      "ok": true
+    },
+    {
+      "k": "导航设置打开底页",
+      "ok": true,
+      "extra": {
+        "open": true,
+        "display": "flex",
+        "h": 702,
+        "vh": 900,
+        "handle": true,
+        "aria": "true"
+      }
+    },
+    {
+      "k": "底页限高内滚（≤78vh）",
+      "ok": true,
+      "extra": {
+        "open": true,
+        "display": "flex",
+        "h": 702,
+        "vh": 900,
+        "handle": true,
+        "aria": "true"
+      }
+    },
+    {
+      "k": "分组切换只显示当前页",
+      "ok": true,
+      "extra": {
+        "displays": [
+          "none",
+          "flex",
+          "none"
+        ],
+        "active": 1,
+        "activeName": "设置分组 物理"
+      }
+    },
+    {
+      "k": "玩法分组内控件可操作",
+      "ok": true
+    },
+    {
+      "k": "外观分组内控件可操作",
+      "ok": true
+    },
+    {
+      "k": "关闭按钮收起底页",
+      "ok": true
+    },
+    {
+      "k": "Escape 收起底页",
+      "ok": true
+    },
+    {
+      "k": "点击遮罩收起底页",
+      "ok": true
+    },
+    {
+      "k": "横贯判定与 45° 物理不回潮",
+      "ok": true,
+      "extra": {
+        "clusters": 1,
+        "pct": 1,
+        "maxStep": 1,
+        "holes": 0,
+        "floating": 0,
+        "f": 6
+      }
+    },
+    {
+      "k": "布局页零 JS 错误",
+      "ok": true,
+      "extra": {
+        "errs9": []
+      }
+    },
+    {
+      "k": "窄屏支持面板收成 3 列",
+      "ok": true,
+      "extra": {
+        "display": "grid",
+        "cols": 3,
+        "stageDir": "column",
+        "navW": 366,
+        "navBottom": 12
+      }
+    },
+    {
+      "k": "窄屏底部导航贴底",
+      "ok": true,
+      "extra": {
+        "display": "grid",
+        "cols": 3,
+        "stageDir": "column",
+        "navW": 366,
+        "navBottom": 12
+      }
+    },
+    {
+      "k": "窄屏布局页零 JS 错误",
+      "ok": true,
+      "extra": {
+        "errs10": []
+      }
     }
   ],
   "errors": [],
@@ -789,8 +1000,11 @@
     "/data/workspace/r46/shots/sandtrix-r4-sandpile.png",
     "/data/workspace/r46/shots/sandtrix-r4-profile.png",
     "/data/workspace/r46/shots/sandtrix-r5-modes.png",
-    "/data/workspace/r46/shots/sandtrix-r5-cards.png"
+    "/data/workspace/r46/shots/sandtrix-r5-cards.png",
+    "/data/workspace/r46/shots/sandtrix-r6-layout.png",
+    "/data/workspace/r46/shots/sandtrix-r6-sheet.png",
+    "/data/workspace/r46/shots/sandtrix-r6-mobile.png"
   ],
   "ok": true,
-  "checkedAt": "2026-12-12T10:47:40.473Z"
+  "checkedAt": "2026-12-12T11:37:57.664Z"
 }
