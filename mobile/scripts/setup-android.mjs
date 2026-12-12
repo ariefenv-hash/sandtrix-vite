@@ -117,8 +117,21 @@ for (const m of modules) {
   cpSync(join(P, 'ic_launcher_foreground.xml'), join(drawable, 'ic_launcher_foreground.xml'));
   cpSync(join(P, 'ic_launcher.xml'), join(mipmap, 'ic_launcher.xml'));
   cpSync(join(P, 'ic_launcher_round.xml'), join(mipmap, 'ic_launcher_round.xml'));
-  cpSync(join(P, 'colors.xml'), join(values, 'ic_launcher_colors.xml'));
-  ok('adaptive icon：单色 vector + monochrome，4 文件');
+  /* Capacitor 模板自带 values/ic_launcher_background.xml，同名 color 不能重复定义：
+     模板存在时改写其颜色值，不存在时才新建，避免 mergeDebugResources Duplicate resources。 */
+  const bg = join(values, 'ic_launcher_background.xml');
+  if (existsSync(bg)) {
+    let t = readFileSync(bg, 'utf8');
+    if (t.includes('name="ic_launcher_background"')) {
+      t = t.replace(/(<color name="ic_launcher_background">)[^<]*(<\/color>)/, '$1#F9BA72$2');
+    } else {
+      t = t.replace('</resources>', '  <color name="ic_launcher_background">#F9BA72</color>\n</resources>');
+    }
+    writeFileSync(bg, t);
+  } else {
+    cpSync(join(P, 'colors.xml'), bg);
+  }
+  ok('adaptive icon：单色 vector + monochrome + 背景色（无重复资源）');
 }
 
 /* ---------- 8. 应用名 ---------- */
