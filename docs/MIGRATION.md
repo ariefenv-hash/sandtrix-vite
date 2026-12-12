@@ -180,3 +180,16 @@ Sun、Moon、Palette、RotateCcw、Keyboard、ChevronLeft/Right、Bolt、Star、
 
 判定层 / `renderer.js` / `particles.js` / `drop-in` 44 文件零改动；弹簧复用 drop-in `stepSpring`。
 160 断言全绿，证据见 `docs/R8-PHYSICS-MOTION.md`。
+
+---
+
+# 第 9 轮 · 无缝循环 BGM
+
+| 文件 | 改动 |
+| --- | --- |
+| `public/audio/sandtrix-bgm.ogg` / `.mp3` | 36.57s 开源采样渲染 BGM，ogg 主用 / mp3 回退 |
+| `src/App.tsx` | `Prefs.bgm`、`<audio loop>` 双 source、`syncBgm()` 状态联动、设置「背景音乐」开关 |
+| `scripts/verify.mjs` | R9 静态断言（音频体积、接入点、零外链、判定层不回潮） |
+
+判定层 / `renderer.js` / `particles.js` / `drop-in` 44 文件零改动。
+169 断言全绿，证据见 `docs/R9-BGM.md`；音乐制作脚本见交付的 `render_bgm.py`。

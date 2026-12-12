@@ -272,6 +272,24 @@ const grid8 = read7('src/game/grid.js');
 ok(/var start = r \* COLS;/.test(grid8) && /cl\.maxC >= COLS - 1/.test(grid8), 'R8 回潮：横贯判定被改动');
 ok(/max-height: min\(78vh/.test(css8), 'R8 回潮：设置底页限高丢失');
 
+// ⑦ 第 9 轮：开源采样渲染的无缝循环 BGM
+for (const f of ['public/audio/sandtrix-bgm.ogg', 'public/audio/sandtrix-bgm.mp3']) {
+  ok(existsSync(join(ROOT, f)), 'R9 缺音频 ' + f);
+  if (existsSync(join(ROOT, f))) {
+    const n = statSync(join(ROOT, f)).size;
+    ok(n > 200000 && n < 1500000, 'R9 音频体积异常 ' + f + ' ' + n);
+  }
+}
+const app9 = readFileSync(join(ROOT, 'src/App.tsx'), 'utf8');
+for (const k of ['bgm: boolean', 'bgm: true', 'bgmRef', 'syncBgm', 'withBasePath',
+                 'data-bgm', '背景音乐开关', 'a.volume = 0.36',
+                 'audio/sandtrix-bgm.ogg', 'audio/sandtrix-bgm.mp3', 'get bgm()']) {
+  ok(app9.includes(k), 'App.tsx 缺 R9 接入 ' + k);
+}
+ok(!/https?:\/\/[^'"]*\.(mp3|ogg|wav)/.test(app9), 'R9 出现外链音频');
+ok(readFileSync(join(ROOT, 'src/game/grid.js'), 'utf8').includes('cl\.maxC >= COLS - 1'),
+   'R9 回潮：横贯判定被改动');
+
 // ⑥ App.tsx 确实消费了 drop-in 组件
 const app = readFileSync(join(ROOT, 'src/App.tsx'), 'utf8');
 for (const k of ['AospRippleSurface', 'AospExpressiveSlider', 'AospExpressiveSwitch',

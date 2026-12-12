@@ -10,7 +10,7 @@
 
 ## 浏览器实证（Chrome 153 + Playwright，`docs/verify-browser.json`）
 
-**160 断言全绿**，含：
+**169 断言全绿**，含：
 
 - 画布 452×708（52×84 网格 ×8 + PAD），沙漏演示逐像素渲染 320,016 非空像素
 - drop-in 渲染：23 个 SVG（图标 + 7 形 Morph 加载指示器）、3 条 `role=slider`、2 枚 `role=switch`、4 枚色卡
@@ -101,7 +101,18 @@
 | 减弱动效 | `data-reduced=true` 全 0；交互后仍无粒子 |
 | 零外链 / 失败 / JS 错误 | ✅ |
 
-R6 分组断言同步为 4 组 / 9 卡 / 11 开关。静态闸门加 R7 断言（插件文件与降级路径、
+### 第 9 轮 循环 BGM（独立页面，9 项）
+
+| 断言 | 实测 |
+| --- | --- |
+| 元素与双格式音源 | `loop=true · preload=none · volume=0.36 · ogg+mp3` |
+| 开局不自动播放 | `paused=true` |
+| 手势后起播 | `currentSrc=…/sandtrix-bgm.ogg · readyState=4 · t=0.58` |
+| 命中本地音频请求 / 零外链 | `["sandtrix-bgm.ogg"]` / `[]` |
+| 独立开关 / 暂停联动 | 关闭与暂停均 `paused=true` |
+| 零失败 / JS 错误 | ✅ |
+
+R6 分组断言同步为 4 组 / 9 卡 / **12 开关**（R9 新增背景音乐）。静态闸门加 R7 断言（插件文件与降级路径、
 穿透宿主、矢量图标、APK 构建链、装配脚本、三个 Web 模块、判定不回潮）。
 APK 由 GitHub Actions `assembleDebug` 构建（`docs/R7-THEME-PLUGIN-APK.md`）。
 
@@ -111,7 +122,7 @@ APK 由 GitHub Actions `assembleDebug` 构建（`docs/R7-THEME-PLUGIN-APK.md`）
   第 4 轮按规则重写沙粒物理（`analyze()` 仍零改动）；第 5 轮移植 GitHub 同主题创新点。
   **形状库、52×84 网格、存档键始终原样**，详见 `docs/R2-FIX.md` / `docs/R3-EXPERIENCE.md` /
   `docs/R4-SAND-PHYSICS.md` / `docs/R5-GITHUB-INNOVATIONS.md` / `docs/R6-ANDROID-LAYOUT.md` /
-  `docs/R7-THEME-PLUGIN-APK.md` / `docs/R8-PHYSICS-MOTION.md`。
+  `docs/R7-THEME-PLUGIN-APK.md` / `docs/R8-PHYSICS-MOTION.md` / `docs/R9-BGM.md`。
 - Tailwind v4 是 md3e drop-in 的宿主条件，本仓已提供；组件内 `dark:` 变体与原仓一致，
   本仓用 `.stx-card [class*="text-slate"]` 覆盖为 M3 主题变量（只作用于本仓卡片）。
 - `md3e-try` 仓本轮**零提交**，`src/drop-in/` 为其第 42 轮终态 44 文件的原样副本。

@@ -14,6 +14,7 @@ import { probeSystemColors, rolesToCssVars, type SystemColors } from './theme/ma
 import { analyzeImage, deriveScheme, SCHEME_VARIANTS, SCHEME_ROLES, type ImageAnalysis } from './theme/imagePalette';
 import { installBackPassthrough } from './theme/backPassthrough';
 import { createPhysicsMotion, type PhysicsMotion, type NudgeKind } from './fx/physicsMotion';
+import { withBasePath } from './drop-in/lib/publicPath';
 import { AospRippleSurface } from './drop-in/components/AospRippleSurface';
 import { AospExpressiveSlider } from './drop-in/components/AospExpressiveSlider';
 import { AospExpressiveSwitch } from './drop-in/components/AospExpressiveSwitch';
@@ -39,7 +40,7 @@ const SEEDS = [
 type Prefs = {
   dark: boolean; seed: string; difficulty: string;
   useBag: boolean; reducedMotion: boolean; showTouch: boolean;
-  mode: string; palette: string; previewCount: number; variant: string;
+  mode: string; palette: string; previewCount: number; variant: string; bgm: boolean;
 };
 
 const DIFFICULTIES = [
@@ -123,7 +124,7 @@ function appPalette(id: string) {
 const DEFAULT_PREFS: Prefs = {
   dark: true, seed: SEEDS[0].hex, difficulty: 'standard',
   useBag: true, reducedMotion: false, showTouch: false,
-  mode: 'endless', palette: 'normal', previewCount: 1, variant: 'tonal_spot',
+  mode: 'endless', palette: 'normal', previewCount: 1, variant: 'tonal_spot', bgm: true,
 };
 
 function loadPrefs(): Prefs {
@@ -303,6 +304,9 @@ export default function App() {
   const [finalStats, setFinalStats] = useState<{ total: number; largest: number; maxCombo: number; grains: number } | null>(null);
   const [finalLifetime, setFinalLifetime] = useState<{ games: number; clears: number; grains: number; bestCombo: number; bestScore: number; bestBand: number } | null>(null);
   const [muted, setMuted] = useState<boolean>(() => AudioFX.isMuted());
+  /* 第 9 轮：开源采样渲染的循环 BGM（与 SFX 分开关、低音量、随局暂停） */
+  const [bgmOn, setBgmOn] = useState<boolean>(INITIAL_PREFS.bgm);
+  const bgmRef = useRef<HTMLAudioElement | null>(null);
   const [dark, setDark] = useState(INITIAL_PREFS.dark);
   const [seed, setSeed] = useState(INITIAL_PREFS.seed);
   const [about, setAbout] = useState(false);
@@ -454,7 +458,8 @@ export default function App() {
     motion.setReduced(reducedMotionRef.current);
     motion.reset();
     (window as any).__SANDTRIX__ = { get G() { return G; }, CFG, Grid, Game, Renderer, FX, AudioFX,
-      get motion() { return motion; }, get motionStats() { return motion.stats; } };
+      get motion() { return motion; }, get motionStats() { return motion.stats; },
+      get bgm() { return bgmRef.current; } };
     drawNextQueue([nextRef.current, next2Ref.current, next3Ref.current], G);
     if (holdRef.current) drawHold(holdRef.current, G);
 
@@ -560,6 +565,29 @@ export default function App() {
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }, [setOverlay]);
+
+  /* ---------------- 第 9 轮：BGM 循环播放联动 ----------------
+     浏览器自动播放策略：只在「开始游戏」这类用户手势之后才 play()；
+     volume 0.36 使 BGM 垫在 SFX（AudioFX 峰值 0.2）之下，长时间听不闹心。 */
+  const syncBgm = useCallback(() => {
+    const a = bgmRef.current;
+    if (!a) return;
+    a.volume = 0.36;   // DOM 属性，非 React prop；垫在 SFX 之下
+    const e = engineRef.current;
+    const shouldPlay = !!bgmOn && !document.hidden && e?.G.state === 'playing';
+    if (shouldPlay) {
+      if (a.paused) { try { void a.play().catch(() => {}); } catch { /* 静默降级 */ } }
+    } else if (!a.paused) {
+      a.pause();
+    }
+  }, [bgmOn]);
+
+  useEffect(() => { syncBgm(); }, [syncBgm, gameState]);
+  useEffect(() => {
+    const h = () => syncBgm();
+    document.addEventListener('visibilitychange', h);
+    return () => document.removeEventListener('visibilitychange', h);
+  }, [syncBgm]);
 
   /* ---------------- 动作 ---------------- */
   const startGame = useCallback(() => {
@@ -819,8 +847,8 @@ export default function App() {
   /* ---------------- 偏好持久化（不含判定参数，每局从默认开始） ---------------- */
   useEffect(() => {
     savePrefs({ dark, seed, difficulty, useBag, reducedMotion, showTouch,
-      mode, palette, previewCount, variant });
-  }, [dark, seed, difficulty, useBag, reducedMotion, showTouch, mode, palette, previewCount, variant]);
+      mode, palette, previewCount, variant, bgm: bgmOn });
+  }, [dark, seed, difficulty, useBag, reducedMotion, showTouch, mode, palette, previewCount, variant, bgmOn]);
 
   /* ---------------- 切到后台自动暂停 ---------------- */
   useEffect(() => {
@@ -931,6 +959,13 @@ export default function App() {
     <div className="stx-root" style={themeStyle}
       data-theme={dark ? 'dark' : 'light'}
       data-reduced={reducedMotion ? 'true' : 'false'}>
+      {/* 第 9 轮：36.57s 无缝循环 BGM，ogg 主用（vorbis 原生 gapless）/ mp3 回退，
+          preload=none 不拖首屏，volume 0.36 垫在 SFX 之下 */}
+      <audio ref={bgmRef} loop preload="none"
+        aria-hidden="true" data-bgm="sandtrix" data-volume="0.36">
+        <source src={withBasePath('audio/sandtrix-bgm.ogg')} type="audio/ogg" />
+        <source src={withBasePath('audio/sandtrix-bgm.mp3')} type="audio/mpeg" />
+      </audio>
       <div className="stx-shell">
 
         {/* ---------- 第 6 轮：M3 small top app bar ----------
@@ -1213,6 +1248,15 @@ export default function App() {
                 <AospExpressiveSwitch
                   checked={!muted} onChange={(c: boolean) => { if (c === muted) toggleMute(); }}
                   ariaLabel="音效开关" showIcons {...ripple}
+                  accentHex={theme.primary} onPrimaryHex={theme.onPrimary}
+                  inactiveTrackHex={theme.surfaceContainerHighest} outlineHex={theme.outline}
+                />
+              </div>
+              <div className="stx-switch-row">
+                <span className="stx-switch-label"><Star size={15} /> 背景音乐</span>
+                <AospExpressiveSwitch
+                  checked={bgmOn} onChange={setBgmOn}
+                  ariaLabel="背景音乐开关" showIcons {...ripple}
                   accentHex={theme.primary} onPrimaryHex={theme.onPrimary}
                   inactiveTrackHex={theme.surfaceContainerHighest} outlineHex={theme.outline}
                 />
