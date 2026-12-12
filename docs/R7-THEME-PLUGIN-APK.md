@@ -99,16 +99,17 @@ HCT 派生，浏览器下自动降级为内置种子。
 - 本轮只新增 `src/theme/*`、扩展 `App.tsx` JSX 与主题 state、`index.css` 样式，
   以及 `mobile/**`、workflow、验证口径
 
-### APK 产物核验（CI 成功 run 48973587786）
+### APK 产物核验（R8 重建，CI 成功 run 48976663830）
 
 ```
-流沙方块-SandTrix-debug.apk   8,482,723 B · sha256 3331f564a5936c13…
+流沙方块-SandTrix-debug.apk   8,561,503 B · sha256 3289a6a067e9de89…
 zip 条目 908 · testzip=None · APK Sig Block 42（v2 签名，debug key）
 classes3.dex  → BackPassthroughPlugin / com.getcapacitor.passthrough
 classes4.dex  → MaterialYouPlugin / com.materialyou.capacitor
 classes7.dex  → __STX_BACK__ / passthroughBack（MainActivity）
 assets/capacitor.plugins.json → 两个插件 classpath 注册
 assets/public/ → 8 项（index.html / css / js / icon.svg / manifest / 源码包 / cordova 桥）
+  R8 后内嵌 index-CPP3FJzu.js / index-BGQ4CzXt.css（含物理质感动效层）
 res/mipmap-anydpi-v26/ic_launcher.xml → adaptive-icon + monochrome（二进制 AXML）
 AndroidManifest.xml（AXML UTF-16）→ com.ariefenv.sandtrix / MainActivity
 ```
