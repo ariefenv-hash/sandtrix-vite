@@ -318,3 +318,19 @@ body { background: #10131c; }
   .stx-toast-stack { top: 10px; right: 10px; left: 10px; }
   .stx-toast { min-width: 0; }
 }
+
+/* ============================================================
+ * 第 4 轮 · 流沙物理诊断
+ * ============================================================ */
+.stx-sand { font-size: 15px; color: var(--m3-tertiary); }
+.stx-sand-chip { min-width: 126px; }
+.stx-profile {
+  display: block; width: 100%; height: 64px; margin-top: 4px;
+  border-radius: 12px; background: var(--m3-surface-container-low);
+  border: 1px solid var(--m3-outline-variant);
+}
+.stx-sand-diag {
+  margin: 8px 0 4px; font-size: 11px; line-height: 1.5;
+  color: var(--m3-on-surface-variant); font-variant-numeric: tabular-nums;
+}
+.stx-sand-card .stx-switch-row { margin-top: 8px; }

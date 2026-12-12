@@ -129,10 +129,50 @@ function drawHold(canvas: HTMLCanvasElement, G: any) {
   }
 }
 
+/** 第 4 轮：沙堆剖面图（列高折线），用于直观看到 45° 平滑斜坡 */
+function drawProfile(canvas: HTMLCanvasElement, pr: any) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  const cs = getComputedStyle(canvas);
+  const primary = (cs.getPropertyValue('--m3-primary') || '#ffb254').trim();
+  const cols = pr.heights.length;
+  const maxH = Math.max(6, ...pr.heights);
+  const sx = w / (cols - 1), sy = (h - 10) / maxH;
+  const px = (i: number) => i * sx;
+  const py = (v: number) => h - 3 - v * sy;
+
+  // 底部基线
+  ctx.globalAlpha = 0.16; ctx.strokeStyle = primary; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, h - 2.5); ctx.lineTo(w, h - 2.5); ctx.stroke();
+
+  // 剖面填充 + 折线
+  ctx.beginPath(); ctx.moveTo(0, h - 2);
+  for (let i = 0; i < cols; i++) ctx.lineTo(px(i), py(pr.heights[i]));
+  ctx.lineTo(w, h - 2); ctx.closePath();
+  ctx.globalAlpha = 0.20; ctx.fillStyle = primary; ctx.fill();
+  ctx.beginPath();
+  for (let i = 0; i < cols; i++) {
+    const x = px(i), y = py(pr.heights[i]);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.globalAlpha = 0.92; ctx.lineWidth = 1.6; ctx.strokeStyle = primary; ctx.stroke();
+
+  // 最大高差标注（≤ 休止角即达标）
+  ctx.globalAlpha = 0.85; ctx.font = '10px system-ui, sans-serif';
+  ctx.textAlign = 'right'; ctx.fillStyle = primary;
+  ctx.fillText('Δ' + pr.maxStep + ' / ' + pr.repose, w - 4, 11);
+  ctx.globalAlpha = 1;
+}
+
 export default function App() {
   const boardRef = useRef<HTMLCanvasElement>(null);
   const nextRef = useRef<HTMLCanvasElement>(null);
   const holdRef = useRef<HTMLCanvasElement>(null);
+  const profileCanvasRef = useRef<HTMLCanvasElement>(null);
+  const sandRef = useRef<HTMLSpanElement>(null);
+  const diagRef = useRef<HTMLParagraphElement>(null);
   const reducedMotionRef = useRef<boolean>(INITIAL_PREFS.reducedMotion);
   const nearHintTimer = useRef<number | null>(null);
   const toastSeq = useRef(0);
@@ -162,6 +202,9 @@ export default function App() {
   const [useBag, setUseBag] = useState(INITIAL_PREFS.useBag);
   const [reducedMotion, setReducedMotion] = useState(INITIAL_PREFS.reducedMotion);
   const [arr, setArr] = useState<number>(CFG.KEY_ARR_MS);
+  const [repose, setRepose] = useState<number>(CFG.SAND_REPOSE);
+  const [substeps, setSubsteps] = useState<number>(CFG.SAND_SUBSTEPS);
+  const [classicSand, setClassicSand] = useState<boolean>(false);
   const [toasts, setToasts] = useState<{ key: number; title: string; desc: string }[]>([]);
   const [nearHint, setNearHint] = useState('');
   const [liveMsg, setLiveMsg] = useState('');
@@ -257,7 +300,8 @@ export default function App() {
     let last = performance.now();
     let raf = 0;
     let lastState = '';
-    const cache = { score: -1, best: -1, level: -1, combo: -1, prog: -1, clears: -1 };
+    const cache = { score: -1, best: -1, level: -1, combo: -1, prog: -1, clears: -1, sand: '' };
+    let profAcc = 0;
 
     const frame = (ts: number) => {
       const dt = Math.min(50, ts - last);
@@ -304,6 +348,22 @@ export default function App() {
       if (cache.clears !== G.stats.total) {
         cache.clears = G.stats.total;
         if (clearsRef.current) clearsRef.current.textContent = String(G.stats.total);
+      }
+      /* 第 4 轮：沙堆剖面诊断（节流 180ms，避免每帧全盘扫描） */
+      profAcc += dt;
+      if (profAcc >= 180) {
+        profAcc = 0;
+        const pr = Grid.profile(G.grid);
+        const sandTxt = '坡度 ' + pr.maxStep + ' · ' + (pr.stable ? '稳定' : '流动中');
+        if (cache.sand !== sandTxt) {
+          cache.sand = sandTxt;
+          if (sandRef.current) sandRef.current.textContent = sandTxt;
+        }
+        if (diagRef.current) {
+          diagRef.current.textContent = '悬空 ' + pr.floating + ' · 孔洞 ' + pr.holes +
+            ' · 覆盖 ' + pr.span + '/' + CFG.COLS + ' 列 · ' + pr.total + ' 粒';
+        }
+        if (profileCanvasRef.current) drawProfile(profileCanvasRef.current, pr);
       }
       if (lastState !== G.state) {
         lastState = G.state;
@@ -466,6 +526,17 @@ export default function App() {
   const applyArr = useCallback((v: number) => {
     CFG.KEY_ARR_MS = v; setArr(v);
   }, []);
+  /* 第 4 轮：流沙物理调参 */
+  const applyRepose = useCallback((v: number) => {
+    CFG.SAND_REPOSE = v; setRepose(v);
+  }, []);
+  const applySubsteps = useCallback((v: number) => {
+    CFG.SAND_SUBSTEPS = v; setSubsteps(v);
+  }, []);
+  const applyClassicSand = useCallback((v: boolean) => {
+    CFG.SAND_MODE = v ? 'classic' : 'repose';
+    setClassicSand(v);
+  }, []);
 
   /* ---------------- 偏好持久化（不含判定参数，每局从默认开始） ---------------- */
   useEffect(() => {
@@ -626,6 +697,10 @@ export default function App() {
             <span className="stx-chip-label">横贯进度</span>
             <span className="stx-chip-value stx-progress" ref={progressRef}>0/{CFG.COLS} 列</span>
           </div>
+          <div className="stx-chip stx-sand-chip">
+            <span className="stx-chip-label">沙堆</span>
+            <span className="stx-chip-value stx-sand" ref={sandRef}>坡度 0 · 稳定</span>
+          </div>
           <div className="stx-chip">
             <span className="stx-chip-label">消除</span>
             <span className="stx-chip-value" ref={clearsRef}>0</span>
@@ -667,6 +742,7 @@ export default function App() {
                       <ul className="stx-ov-rules">
                         <li><Check size={14} /><span>同色沙粒<b>从左墙连到右墙</b>，整带消散</span></li>
                         <li><Check size={14} /><span>可斜角相连、可起伏；<b>只碰底部不算</b></span></li>
+                        <li><Check size={14} /><span>落地后迅速摊成<b>45° 平滑斜状沙堆</b>，峭差自动回填</span></li>
                         <li><Check size={14} /><span>底部光带显示横贯进度，连续横贯触发<b>连锁倍率</b></span></li>
                         <li><Check size={14} /><span>沙堆漫过顶端<b>红色警戒线</b>即告失败</span></li>
                       </ul>
@@ -819,6 +895,26 @@ export default function App() {
               <p className="stx-card-note stx-card-note-tight">一键切换起始节奏、提速步长与连锁窗口；偏好会记住。</p>
             </div>
 
+            <div className="stx-card stx-sand-card">
+              <div className="stx-card-head"><h3>流沙物理</h3><Sliders size={16} /></div>
+              <canvas ref={profileCanvasRef} id="sand-profile" width="208" height="64" className="stx-profile" />
+              <p className="stx-sand-diag" ref={diagRef}>悬空 0 · 孔洞 0 · 覆盖 0/52 列 · 0 粒</p>
+              <AospExpressiveSlider label="休止角档位" value={repose} min={1} max={3} step={1}
+                unit="格" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applyRepose} />
+              <AospExpressiveSlider label="松弛子步" value={substeps} min={1} max={4} step={1}
+                unit="步" size="xs" compact accentHex={theme.primary} theme={theme} onChange={applySubsteps} />
+              <div className="stx-switch-row">
+                <span className="stx-switch-label"><Heart size={15} /> 经典随机沙</span>
+                <AospExpressiveSwitch
+                  checked={classicSand} onChange={applyClassicSand}
+                  ariaLabel="经典随机沙开关" showIcons {...ripple}
+                  accentHex={theme.primary} onPrimaryHex={theme.onPrimary}
+                  inactiveTrackHex={theme.surfaceContainerHighest} outlineHex={theme.outline}
+                />
+              </div>
+              <p className="stx-card-note stx-card-note-tight">默认确定性下散：朝更低谷滑、沿 45° 连续滚落、峭差回填。打开「经典随机沙」可 A/B 对照旧物理。</p>
+            </div>
+
             <div className="stx-card stx-theme-card">
               <div className="stx-card-head"><h3>动态取色</h3><Palette size={16} /></div>
               <p className="stx-card-note">HCT · tonal_spot · 由种子色实时派生整套 tonal palette</p>
@@ -856,9 +952,9 @@ export default function App() {
         </section>
 
         <footer className="stx-foot">
-          <p>同色沙粒横贯左右墙才整带消散 · 只碰底部不会消除 · 连锁有倍率 · 沙粒会真实流动坍塌</p>
+          <p>同色沙粒横贯左右墙才整带消散 · 落地摊成 45° 平滑斜堆 · 只碰底部不会消除 · 连锁有倍率</p>
           <p className="stx-foot-meta">Vite + React · M3 Expressive / AOSP17 drop-in（44 文件原样复制，未改动源仓） ·
-            7-bag / 暂存 / 手势 / 里程碑 · <a href="sandtrix-source.zip" download>源码包</a></p>
+            7-bag / 暂存 / 手势 / 里程碑 / 45° 休止角物理 · <a href="sandtrix-source.zip" download>源码包</a></p>
         </footer>
       </div>
 
@@ -893,6 +989,9 @@ export default function App() {
               <li><b>体验增强（第 3 轮）</b>：7-bag 形状袋、C 暂存、键盘 DAS/ARR 连发、棋盘滑动手势、
                 三档难度预设、首次引导提示、里程碑 toast、横贯临界脉冲与警戒晕影、生涯统计、
                 偏好记忆、切后台自动暂停、减弱动效与 aria-live 播报。</li>
+              <li><b>流沙物理（第 4 轮）</b>：按 Sandtrix 维基「最大坡度 45° / 悬空垂直落、着地下散、峭差逆流」
+                重写：确定性朝低谷下散、沿 45° 斜面连续滚落、峭差回填、多子步松弛；附沙堆剖面诊断与
+                「经典随机沙」A/B 开关。<b>横贯判定零改动</b>。规则来源与实测见 <code>docs/R4-SAND-PHYSICS.md</code>。</li>
               <li><b>调参</b>：右侧滑块与开关写入 <code>CFG</code> 单一真源，当前局即时生效；外观偏好会记忆，判定参数每局从默认开始。</li>
               <li><b>操作</b>：← → 移动 · ↑ 旋转 · ↓ 加速 · 空格 直落 · C 暂存 · P 暂停 · M 静音 · R 重开 · 回车 开始；手机上左右滑移动、上滑旋转、下滑直落。</li>
             </ul>

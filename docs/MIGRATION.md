@@ -87,3 +87,24 @@ Sun、Moon、Palette、RotateCcw、Keyboard、ChevronLeft/Right、Bolt、Star、
 
 验证从 39 断言扩到 **56 断言全绿**；静态闸门新增 R3 文件级断言。详见
 `docs/R3-EXPERIENCE.md` 与 `docs/VERIFY.md`。
+
+---
+
+# 第 4 轮 · 流沙物理（45° 平滑斜堆）
+
+用户反馈「落到底部应该成平滑斜状沙堆，逻辑可能需搜索，没有现成源码」。
+联网只检索到规则描述、无源码，据此重写 `grid.js` 的松弛物理。
+
+**关键如实结论**：旧 `classic` 物理最终**也能**形成 45° 平滑斜堆（沙堆模型阿贝尔性质，
+最终稳态与加沙顺序无关），问题是过程——随机抖动、收敛慢（24 粒柱 21 帧 / 6 块 47 帧）、
+没有低谷概念、没有峭差回填、没有显式休止角。本轮把「摊平」变成确定性、多子步、
+带显式约束的过程：稳态一致，时间压到约 1/3。
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/game/config.js` | 新增 7 项 `SAND_*` 参数（`MODE` / `REPOSE` / `SUBSTEPS` / `SLIDE_MAX` / `DEPTH_MAX` / `BACKFILL` / `SHOW_PROFILE`） |
+| `src/game/grid.js` | 重写 `tryGrain` + `relax`；新增 `fallDepth` / `sideDepth` / `columnTop` / `recomputeColumn` / `reposePass` / `profile`；**`analyze` 等判定函数零改动** |
+| `src/App.tsx` | 剖面 canvas、沙堆 HUD、诊断行、休止角 / 子步滑块、经典随机沙开关、规则与关于文案 |
+| `src/index.css` | 物理卡片样式 |
+
+验证从 56 断言扩到 **75 断言全绿**；规则来源、A/B 数据与留口见 `docs/R4-SAND-PHYSICS.md`。

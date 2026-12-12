@@ -62,5 +62,21 @@
     HOLD_ENABLED: true,      // 暂存一块（C / Shift）
     NEAR_SPAN_COLS: 6,       // 距横贯还剩几列时进入「临界」脉冲提示
     MILESTONE_FIRST_SPAN: true,   // 里程碑 toast 总开关
-    REDUCED_MOTION: false    // 强制减弱动效（也可跟随系统 prefers-reduced-motion）
+    REDUCED_MOTION: false,   // 强制减弱动效（也可跟随系统 prefers-reduced-motion）
+
+    /* ---- 第 4 轮：流沙物理（平滑斜状沙堆 / 45° 休止角） ----
+     * 规则来源（无现成源码，算法本仓自写）：
+     *  · Sandtrix 中文维基：「流沙稳定时的最大坡度为 45°」
+     *  · Sandtrix 灰机维基：「方块锁定后，悬空部分垂直落下，着地部分流沙下散；
+     *    下散部分存在峭差时，沙粒会从理论最低点向上逆流」
+     *  · 休止角（angle of repose）：坡度过临界即崩塌，直到下滑力与摩擦平衡；
+     *    在方格网格里 45° 等价于「相邻列高差 ≤ 1」。
+     *  · 沙堆模型（BTW）：局部高度差超阈值就向更低邻格迁移，自组织到临界坡。 */
+    SAND_MODE: 'repose',     // 'repose' 新物理 | 'classic' 旧随机三方向（A/B 对照）
+    SAND_REPOSE: 1,          // 相邻列允许最大高差（1 = 离散网格 45° 休止角）
+    SAND_SUBSTEPS: 2,        // 每帧松弛子步数（沙更快停稳）
+    SAND_SLIDE_MAX: 4,       // 单子步沿斜面最多连续滑落格数
+    SAND_DEPTH_MAX: 12,      // 斜下低洼探测深度上限
+    SAND_BACKFILL: true,     // 峭差回填：高列顶粒削向低列谷（理论最低点向上逆流）
+    SAND_SHOW_PROFILE: true  // 侧栏剖面图 / HUD 坡度诊断
   };

@@ -121,6 +121,27 @@ for (const k of ['start:','hold:','swipe:','nearSpan:','milestone:','danger:']) 
 ok(rend3.includes('nearSpan') && rend3.includes('dangerRatio'), 'renderer.js 缺临界/警戒增强');
 ok(/export const Grid[\s\S]*analyze: analyze/.test(gridSrc), 'R3 回潮：grid.js 横贯分析丢失');
 
+// ⑥ 第 4 轮流沙物理：文件级闸门（判定层必须零改动）
+const grid4 = readFileSync(join(ROOT, 'src/game/grid.js'), 'utf8');
+const cfg4 = readFileSync(join(ROOT, 'src/game/config.js'), 'utf8');
+for (const k of ['SAND_MODE','SAND_REPOSE','SAND_SUBSTEPS','SAND_SLIDE_MAX','SAND_DEPTH_MAX','SAND_BACKFILL','SAND_SHOW_PROFILE']) {
+  ok(cfg4.includes(k), 'config.js 缺 R4 参数 ' + k);
+}
+for (const k of ['function fallDepth','function sideDepth','function reposePass','function profile','function columnTop']) {
+  ok(grid4.includes(k), 'grid.js 缺 R4 物理函数 ' + k);
+}
+ok(!/Math\.random\(\)\s*<\s*0\.5\s*\?\s*-1\s*:\s*1;\s*\/\/\s*每帧随机优先方向/.test(grid4),
+   'grid.js 仍把随机方向当作默认物理');
+ok(/SAND_MODE === 'classic'/.test(grid4), 'grid.js 缺 classic A/B 对照分支');
+ok(/export const Grid[\s\S]*profile: profile/.test(grid4), 'grid.js 未导出 profile');
+// 判定层零改动：analyze 仍从左墙起搜、仍按 maxC 判横贯
+ok(/var start = r \* COLS;/.test(grid4) && /cl\.maxC >= COLS - 1/.test(grid4),
+   'R4 回潮：横贯判定被改动');
+const app4 = readFileSync(join(ROOT, 'src/App.tsx'), 'utf8');
+for (const k of ['drawProfile','sand-profile','Grid.profile','applyRepose','applySubsteps','经典随机沙']) {
+  ok(app4.includes(k), 'App.tsx 缺 R4 能力 ' + k);
+}
+
 // ⑥ App.tsx 确实消费了 drop-in 组件
 const app = readFileSync(join(ROOT, 'src/App.tsx'), 'utf8');
 for (const k of ['AospRippleSurface', 'AospExpressiveSlider', 'AospExpressiveSwitch',

@@ -18,15 +18,15 @@
       "k": "drop-in 图标 / 加载指示器 SVG",
       "ok": true,
       "extra": {
-        "svg": 35
+        "svg": 39
       }
     },
     {
-      "k": "5 条 Expressive 滑块",
+      "k": "7 条 Expressive 滑块",
       "ok": true
     },
     {
-      "k": "5 枚 Expressive 开关",
+      "k": "6 枚 Expressive 开关",
       "ok": true
     },
     {
@@ -278,7 +278,7 @@
       "k": "C 键暂存生效",
       "ok": true,
       "extra": {
-        "shape": 0,
+        "shape": 1,
         "canHold": false
       }
     },
@@ -286,8 +286,8 @@
       "k": "同一块只能暂存一次",
       "ok": true,
       "extra": {
-        "hold1": 0,
-        "hold2": 0
+        "hold1": 1,
+        "hold2": 1
       }
     },
     {
@@ -381,6 +381,159 @@
       "extra": {
         "errs4": []
       }
+    },
+    {
+      "k": "沙堆剖面 canvas 就位",
+      "ok": true
+    },
+    {
+      "k": "沙堆 HUD 就位",
+      "ok": true
+    },
+    {
+      "k": "流沙物理卡片就位",
+      "ok": true
+    },
+    {
+      "k": "休止角滑块写入 CFG",
+      "ok": true,
+      "extra": {
+        "from": 1,
+        "to": 2
+      }
+    },
+    {
+      "k": "松弛子步滑块写入 CFG",
+      "ok": true,
+      "extra": {
+        "from": 2,
+        "to": 3
+      }
+    },
+    {
+      "k": "经典随机沙开关写入 CFG",
+      "ok": true,
+      "extra": {
+        "from": "repose",
+        "to": "classic"
+      }
+    },
+    {
+      "k": "高柱摊成 45° 平滑斜坡",
+      "ok": true,
+      "extra": {
+        "maxStep": 1,
+        "span": 9,
+        "holes": 0,
+        "floating": 0
+      }
+    },
+    {
+      "k": "贴墙高柱不越界无洞",
+      "ok": true,
+      "extra": {
+        "maxStep": 1,
+        "span": 7,
+        "holes": 0
+      }
+    },
+    {
+      "k": "夹谷峭差回填",
+      "ok": true,
+      "extra": {
+        "maxStep": 1,
+        "span": 12,
+        "holes": 0
+      }
+    },
+    {
+      "k": "repose 收敛快于 classic",
+      "ok": true,
+      "extra": {
+        "repose": 6,
+        "classic": 21
+      }
+    },
+    {
+      "k": "坡面达标快于 classic",
+      "ok": true,
+      "extra": {
+        "repose": 5,
+        "classic": 20
+      }
+    },
+    {
+      "k": "确定性中间帧可复现",
+      "ok": true,
+      "extra": {
+        "reposeDiff": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "classicDiff": [
+          6,
+          0,
+          6,
+          10,
+          6,
+          0
+        ]
+      }
+    },
+    {
+      "k": "连续落块收敛更快",
+      "ok": true,
+      "extra": {
+        "repose": 16,
+        "classic": 47
+      }
+    },
+    {
+      "k": "横贯判定未回潮",
+      "ok": true,
+      "extra": {
+        "clusters": 1,
+        "pct": 1
+      }
+    },
+    {
+      "k": "profile 诊断已导出",
+      "ok": true,
+      "extra": {
+        "hasProfile": true
+      }
+    },
+    {
+      "k": "物理页零 JS 错误",
+      "ok": true,
+      "extra": {
+        "errs5": []
+      }
+    },
+    {
+      "k": "剖面诊断显示大沙丘",
+      "ok": true,
+      "extra": {
+        "diag": "悬空 0 · 孔洞 0 · 覆盖 22/52 列 · 120 粒"
+      }
+    },
+    {
+      "k": "HUD 显示坡度达标",
+      "ok": true,
+      "extra": {
+        "sand": "坡度 1 · 稳定"
+      }
+    },
+    {
+      "k": "沙堆截图页零 JS 错误",
+      "ok": true,
+      "extra": {
+        "errs6": []
+      }
     }
   ],
   "errors": [],
@@ -388,8 +541,10 @@
     "/data/workspace/r46/shots/sandtrix-desktop.png",
     "/data/workspace/r46/shots/sandtrix-mobile.png",
     "/data/workspace/r46/shots/sandtrix-spanning.png",
-    "/data/workspace/r46/shots/sandtrix-r3-enhanced.png"
+    "/data/workspace/r46/shots/sandtrix-r3-enhanced.png",
+    "/data/workspace/r46/shots/sandtrix-r4-sandpile.png",
+    "/data/workspace/r46/shots/sandtrix-r4-profile.png"
   ],
   "ok": true,
-  "checkedAt": "2026-12-06T08:38:52.333Z"
+  "checkedAt": "2026-12-12T10:13:22.736Z"
 }
