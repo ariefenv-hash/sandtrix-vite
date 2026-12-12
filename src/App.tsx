@@ -1389,7 +1389,8 @@ export default function App() {
                 <footer className="stx-foot stx-foot-in-sheet">
                   <p>同色沙粒横贯左右墙才整带消散 · 落地摊成 45° 平滑斜堆 · 连锁有倍率</p>
                   <p className="stx-foot-meta">Vite + React · M3 Expressive / AOSP17 drop-in（44 文件原样复制，未改动源仓） ·
-                    模式 / Bot / 三块预览 / 本地榜 / 分享码 / 45° 休止角物理 · <a href="sandtrix-source.zip" download>源码包</a></p>
+                    模式 / Bot / 三块预览 / 本地榜 / 分享码 / 45° 休止角物理 · <a href="sandtrix-source.zip" download>源码包</a> ·
+                    <a href="./downloads/sandtrix-debug.apk" download>Android APK</a></p>
                 </footer>
               </div>
               <div className="stx-sheet-page" style={{ display: sheetTab === 'color' ? undefined : 'none' }}>
