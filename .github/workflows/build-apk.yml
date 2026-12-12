@@ -24,9 +24,14 @@ jobs:
         with: { node-version: '22' }
       - uses: actions/setup-java@v4
         with: { distribution: 'temurin', java-version: '21' }
-      - uses: android-actions/setup-android@v3
-      - name: Android SDK platforms
-        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0" || true
+      - name: Android SDK（runner 预装）
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          ls "$SDK/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
+          echo "SDK 就绪" 
 
       - name: 构建 Web 主产物
         run: |
