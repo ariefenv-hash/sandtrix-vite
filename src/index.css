@@ -550,3 +550,56 @@ body { background: #10131c; }
   .stx-support .stx-next-row { gap: 3px; }
   .stx-support .stx-hold-btn { height: 28px; margin-top: 6px; font-size: 10.5px; }
 }
+
+/* ============================================================
+ * 第 7 轮 · 主题色插件 / 图片取色 / 色彩方案配置 / 返回键穿透
+ * 简洁矢量图标：线条少、单色填充、无渐变、无位图
+ * ============================================================ */
+.stx-scheme-row { display: flex; gap: 8px; margin-top: 10px; }
+.stx-scheme-btn {
+  flex: 1; height: 36px; border-radius: 12px;
+  background: var(--m3-surface-container-high); color: var(--m3-on-surface-variant);
+  border: 1px solid var(--m3-outline-variant); font-size: 12px; font-weight: 650;
+}
+.stx-scheme-btn > div { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.stx-scheme-btn.active {
+  background: var(--m3-primary); color: var(--m3-on-primary); border-color: transparent;
+}
+
+/* ---------- 上传图片 ---------- */
+.stx-upload {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 18px 12px; border-radius: 18px; cursor: pointer;
+  background: var(--m3-surface-container-low);
+  border: 1.5px dashed var(--m3-outline-variant); text-align: center;
+}
+.stx-upload input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.stx-upload-icon { display: flex; color: var(--m3-primary); margin-bottom: 2px; }
+.stx-upload-text { font-size: 13px; font-weight: 650; color: var(--m3-on-surface); }
+.stx-upload-sub { font-size: 10.5px; color: var(--m3-on-surface-variant); }
+.stx-seed-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.stx-lab-seed {
+  width: 42px; height: 42px; border-radius: 14px; color: #10131c;
+  border: 2px solid transparent; display: flex; align-items: center; justify-content: center;
+}
+.stx-lab-seed > div { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.stx-lab-seed.active { border-color: var(--m3-on-surface); box-shadow: 0 0 0 2px var(--m3-surface); }
+
+/* ---------- 色彩方案预览 ---------- */
+.stx-scheme-preview {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  margin: 6px 0 12px;
+}
+.stx-scheme-swatch {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  padding: 6px 8px; border-radius: 12px;
+  background: var(--m3-surface-container-low); border: 1px solid var(--m3-outline-variant);
+}
+.stx-scheme-swatch i { width: 18px; height: 18px; border-radius: 7px; flex: none; border: 1px solid var(--m3-outline-variant); }
+.stx-scheme-swatch span { font-size: 10.5px; color: var(--m3-on-surface-variant); flex: none; }
+.stx-scheme-swatch code { font-size: 9.5px; color: var(--m3-on-surface); overflow: hidden; text-overflow: ellipsis; }
+.stx-sheet-tab { font-size: 12px; }
+@media (max-width: 420px) {
+  .stx-scheme-preview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stx-sheet-tab { font-size: 11.5px; }
+}

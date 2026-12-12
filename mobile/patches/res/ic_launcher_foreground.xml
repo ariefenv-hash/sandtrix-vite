@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 简洁矢量：上下两条 + 两个三角构成沙漏，单色填充，无渐变/无阴影 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#181820"
+        android:pathData="M36,34 L72,34 L72,40 L36,40 Z M36,68 L72,68 L72,74 L36,74 Z" />
+    <path android:fillColor="#181820"
+        android:pathData="M38,42 L70,42 L54,58 Z" />
+    <path android:fillColor="#181820"
+        android:pathData="M38,66 L70,66 L54,50 Z" />
+</vector>

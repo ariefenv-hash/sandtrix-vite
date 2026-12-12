@@ -9,7 +9,10 @@ import { FX } from './game/particles.js';
 import { AudioFX } from './game/audio.js';
 
 /* M3 Expressive / AOSP17 drop-in（md3e-try 第 42 轮终态，44 文件原样复制） */
-import { buildM3Theme, hexToRgb01, type M3ThemeTokens } from './drop-in/aosp/dynamicColor';
+import { buildM3Theme, hexToRgb01, type M3ThemeTokens, type ThemeVariant } from './drop-in/aosp/dynamicColor';
+import { probeSystemColors, rolesToCssVars, type SystemColors } from './theme/materialYou';
+import { analyzeImage, deriveScheme, SCHEME_VARIANTS, SCHEME_ROLES, type ImageAnalysis } from './theme/imagePalette';
+import { installBackPassthrough } from './theme/backPassthrough';
 import { AospRippleSurface } from './drop-in/components/AospRippleSurface';
 import { AospExpressiveSlider } from './drop-in/components/AospExpressiveSlider';
 import { AospExpressiveSwitch } from './drop-in/components/AospExpressiveSwitch';
@@ -17,6 +20,7 @@ import {
   Play, Pause, RefreshCw, Volume2, Sliders, Sun, Moon, Palette,
   RotateCcw, Keyboard, ChevronLeft, ChevronRight, Bolt, Star, X, Check,
   Archive, Hand, Shield, Heart, Clock, SkipForward, Shuffle, Copy, Share2, FileText,
+  ImageIcon, ImagePlus, Camera, Download,
 } from './drop-in/icons';
 
 type OverlayKind = 'start' | 'paused' | 'over' | null;
@@ -34,7 +38,7 @@ const SEEDS = [
 type Prefs = {
   dark: boolean; seed: string; difficulty: string;
   useBag: boolean; reducedMotion: boolean; showTouch: boolean;
-  mode: string; palette: string; previewCount: number;
+  mode: string; palette: string; previewCount: number; variant: string;
 };
 
 const DIFFICULTIES = [
@@ -62,11 +66,12 @@ const MODES: ModeDef[] = [
   { id: 'clear40',  name: '40 横贯', hint: '比达标用时',  icon: Star },
   { id: 'zen',      name: '禅',     hint: '恒速不判负',   icon: Shield },
 ];
-/* 第 6 轮：设置底页的三个分组，避免右侧管理块无限变长 */
+/* 第 6 轮：设置底页分组，避免右侧管理块无限变长；第 7 轮加「取色」分组 */
 const SHEET_TABS = [
   { id: 'play',    name: '玩法', icon: Play },
   { id: 'physics', name: '物理', icon: Sliders },
   { id: 'look',    name: '外观', icon: Palette },
+  { id: 'color',   name: '取色', icon: ImageIcon },
 ];
 
 const PALETTE_NAMES = [
@@ -117,7 +122,7 @@ function appPalette(id: string) {
 const DEFAULT_PREFS: Prefs = {
   dark: true, seed: SEEDS[0].hex, difficulty: 'standard',
   useBag: true, reducedMotion: false, showTouch: false,
-  mode: 'endless', palette: 'normal', previewCount: 1,
+  mode: 'endless', palette: 'normal', previewCount: 1, variant: 'tonal_spot',
 };
 
 function loadPrefs(): Prefs {
@@ -322,6 +327,14 @@ export default function App() {
   const [comboWindow, setComboWindow] = useState<number>(CFG.COMBO_WINDOW_MS / 1000);
   const [minGrains, setMinGrains] = useState<number>(CFG.CLEAR_MIN_GRAINS);
   const [diagonal, setDiagonal] = useState<boolean>(CFG.CLEAR_DIAGONAL);
+  /* 第 7 轮：色彩方案 / 系统动态色 / 图片取色 */
+  const [variant, setVariant] = useState<ThemeVariant>(
+    (INITIAL_PREFS.variant as ThemeVariant) || 'tonal_spot');
+  const [monet, setMonet] = useState<SystemColors | null>(null);
+  const [useSystemRoles, setUseSystemRoles] = useState<boolean>(false);
+  const [analysis, setAnalysis] = useState<ImageAnalysis | null>(null);
+  const [labSeed, setLabSeed] = useState<string | null>(null);
+  const [labBusy, setLabBusy] = useState<boolean>(false);
 
   const setOverlay = useCallback((k: OverlayKind) => {
     overlayRef.current = k;
@@ -329,7 +342,7 @@ export default function App() {
   }, []);
 
   const theme: M3ThemeTokens = useMemo(
-    () => buildM3Theme(seed, 'tonal_spot', dark), [seed, dark]
+    () => buildM3Theme(seed, variant, dark), [seed, variant, dark]
   );
 
   const ripple = useMemo(() => {
@@ -365,6 +378,9 @@ export default function App() {
     '--m3-on-surface-variant': theme.onSurfaceVariant,
     '--m3-outline': theme.outline,
     '--m3-outline-variant': theme.outlineVariant,
+    /* 第 7 轮：原生 Monet 完整角色优先于 HCT 派生（用户开启时） */
+    ...(useSystemRoles && monet && (dark ? monet.dark : monet.light)
+      ? rolesToCssVars((dark ? monet.dark : monet.light)!) : {}),
   } as React.CSSProperties;
 
   /* ---------------- 引擎与主循环（只挂载一次） ---------------- */
@@ -702,6 +718,65 @@ export default function App() {
     setLiveMsg('设置：' + (SHEET_TABS.find(t => t.id === tab)?.name || tab));
   }, []);
 
+  /* ---------------- 第 7 轮：主题色插件 / 图片取色 / 返回键穿透 ---------------- */
+  const readSystemColors = useCallback(async (apply = true) => {
+    const r = await probeSystemColors();
+    setMonet(r);
+    if (apply && r.available) {
+      if (r.seedHex) setSeed(r.seedHex);
+      if (r.isDark !== undefined) setDark(r.isDark);
+      setUseSystemRoles(r.source === 'monet');
+    }
+    setLiveMsg('系统色：' + r.label);
+    return r;
+  }, []);
+
+  const onPickImage = useCallback(async (file: File | null) => {
+    if (!file) return;
+    setLabBusy(true);
+    try {
+      const a = await analyzeImage(file);
+      setAnalysis(a);
+      setLabSeed(a.dominant);
+      setLiveMsg('已识别 ' + a.seeds.length + ' 个候选主题色，主色 ' + a.dominant);
+    } catch {
+      setLiveMsg('图片无法解析，换一张试试');
+    } finally { setLabBusy(false); }
+  }, []);
+
+  const applyLabSeed = useCallback((hex: string) => {
+    setLabSeed(hex);
+    setSeed(hex);
+    setUseSystemRoles(false);
+    setLiveMsg('色彩方案已应用：' + hex + ' · ' + (SCHEME_VARIANTS.find(v => v.id === variant)?.name || variant));
+  }, [variant]);
+
+  /* 原生桥存在时自动探测系统动态色；浏览器里保持默认种子，不改变既有行为 */
+  useEffect(() => {
+    if ((window as any).Capacitor?.isNativePlatform) readSystemColors(true);
+    else probeSystemColors().then(setMonet);
+  }, [readSystemColors]);
+
+  /* 壁纸变化：回前台重新读一次系统色（插件 README 的建议路径） */
+  useEffect(() => {
+    const h = () => {
+      if (!document.hidden && (window as any).Capacitor?.isNativePlatform) readSystemColors(false).then(r => {
+        setMonet(r);
+        if (useSystemRoles && r.light && r.dark) setLiveMsg('系统色板已刷新');
+      });
+    };
+    document.addEventListener('visibilitychange', h);
+    return () => document.removeEventListener('visibilitychange', h);
+  }, [readSystemColors, useSystemRoles]);
+
+  /* 返回键穿透：原生 onBackPressed 先问 Web 层，消费则不再回落原生 */
+  useEffect(() => installBackPassthrough((source) => {
+    if (sheetOpen) { setSheetOpen(false); return true; }
+    if (about) { setAbout(false); return true; }
+    if (source !== 'popstate' && window.history.length > 1) { window.history.back(); return true; }
+    return false;
+  }), [sheetOpen, about]);
+
   const copyShare = useCallback(() => {
     if (!shareCode) return;
     try { navigator.clipboard?.writeText(shareCode); setLiveMsg('成绩分享码已复制'); }
@@ -711,8 +786,8 @@ export default function App() {
   /* ---------------- 偏好持久化（不含判定参数，每局从默认开始） ---------------- */
   useEffect(() => {
     savePrefs({ dark, seed, difficulty, useBag, reducedMotion, showTouch,
-      mode, palette, previewCount });
-  }, [dark, seed, difficulty, useBag, reducedMotion, showTouch, mode, palette, previewCount]);
+      mode, palette, previewCount, variant });
+  }, [dark, seed, difficulty, useBag, reducedMotion, showTouch, mode, palette, previewCount, variant]);
 
   /* ---------------- 切到后台自动暂停 ---------------- */
   useEffect(() => {
@@ -846,6 +921,10 @@ export default function App() {
               ariaLabel={dark ? '切换浅色主题' : '切换深色主题'}
               onClick={() => setDark(d => !d)} {...ripple}>
               {dark ? <Sun size={18} /> : <Moon size={18} />}
+            </AospRippleSurface>
+            <AospRippleSurface className="stx-icon-btn stx-icon-btn-sm" role="button" tabIndex={0}
+              ariaLabel="打开取色" onClick={() => openSheet('color')} {...ripple}>
+              <ImagePlus size={18} />
             </AospRippleSurface>
             <AospRippleSurface className="stx-icon-btn stx-icon-btn-sm" role="button" tabIndex={0}
               ariaLabel="打开设置" onClick={() => openSheet('play')} {...ripple}>
@@ -1269,11 +1348,110 @@ export default function App() {
                 ))}
               </div>
             </div>
+            <div className="stx-card stx-theme-card stx-monet-card">
+              <div className="stx-card-head"><h3>系统动态色插件</h3><Palette size={16} /></div>
+              <p className="stx-card-note">capacitor-material-you · Android 12+ Monet 31 角色 / 8.1+ 壁纸种子降级</p>
+              <div className="stx-action-row">
+                <AospRippleSurface className="stx-action-btn" role="button" tabIndex={0}
+                  ariaLabel="读取系统动态色" onClick={() => readSystemColors(true)} {...ripple}>
+                  <Palette size={15} /> 读取系统色
+                </AospRippleSurface>
+                <AospRippleSurface className="stx-action-btn" role="button" tabIndex={0}
+                  ariaLabel="打开取色分组" onClick={() => setSheetTab('color')} {...ripple}>
+                  <ImageIcon size={15} /> 图片取色
+                </AospRippleSurface>
+              </div>
+              <p className="stx-card-note stx-card-note-tight" aria-label="系统色状态">
+                {monet ? monet.label + (monet.sdkInt ? ' · SDK ' + monet.sdkInt : '') : '探测中…'}
+              </p>
+              <div className="stx-switch-row">
+                <span className="stx-switch-label"><Star size={15} /> 系统完整色板</span>
+                <AospExpressiveSwitch
+                  checked={useSystemRoles && !!monet?.light && !!monet?.dark}
+                  onChange={(c: boolean) => setUseSystemRoles(c && !!monet?.light && !!monet?.dark)}
+                  ariaLabel="系统完整色板开关" showIcons {...ripple}
+                  accentHex={theme.primary} onPrimaryHex={theme.onPrimary}
+                  inactiveTrackHex={theme.surfaceContainerHighest} outlineHex={theme.outline}
+                />
+              </div>
+              <p className="stx-card-note stx-card-note-tight">色彩方案（HCT 变体），切换后整套 tonal palette 实时重算：</p>
+              <div className="stx-scheme-row">
+                {SCHEME_VARIANTS.map(v => (
+                  <AospRippleSurface key={v.id}
+                    className={'stx-scheme-btn' + (variant === v.id ? ' active' : '')}
+                    role="button" tabIndex={0} ariaLabel={'色彩方案 ' + v.name}
+                    onClick={() => { setVariant(v.id); setUseSystemRoles(false); }} {...ripple}>
+                    {v.name}
+                  </AospRippleSurface>
+                ))}
+              </div>
+            </div>
                 <footer className="stx-foot stx-foot-in-sheet">
                   <p>同色沙粒横贯左右墙才整带消散 · 落地摊成 45° 平滑斜堆 · 连锁有倍率</p>
                   <p className="stx-foot-meta">Vite + React · M3 Expressive / AOSP17 drop-in（44 文件原样复制，未改动源仓） ·
                     模式 / Bot / 三块预览 / 本地榜 / 分享码 / 45° 休止角物理 · <a href="sandtrix-source.zip" download>源码包</a></p>
                 </footer>
+              </div>
+              <div className="stx-sheet-page" style={{ display: sheetTab === 'color' ? undefined : 'none' }}>
+            <div className="stx-card stx-color-lab-card">
+              <div className="stx-card-head"><h3>上传图片 · 识别主题色</h3><ImagePlus size={16} /></div>
+              <label className="stx-upload">
+                <input type="file" accept="image/*" aria-label="上传图片识别主题色"
+                  onChange={(ev) => onPickImage(ev.target.files?.[0] || null)} />
+                <span className="stx-upload-icon"><ImageIcon size={22} /></span>
+                <span className="stx-upload-text">{labBusy ? '正在分析…' : '选择一张图片，本地识别主色'}</span>
+                <span className="stx-upload-sub">canvas 降采样 + 感知量化，图片不会上传</span>
+              </label>
+              {analysis && (
+                <>
+                  <p className="stx-card-note stx-card-note-tight" aria-label="图片分析结果">
+                    {analysis.width}×{analysis.height} · 有效采样 {analysis.sampled} 像素 · 候选 {analysis.seeds.length} 色
+                  </p>
+                  <div className="stx-seed-row" aria-label="候选主题色">
+                    {analysis.seeds.map((hit, i) => (
+                      <AospRippleSurface key={hit.hex + i}
+                        className={'stx-lab-seed' + (labSeed === hit.hex ? ' active' : '')}
+                        role="button" tabIndex={0}
+                        ariaLabel={'候选主题色 ' + (i + 1)}
+                        onClick={() => setLabSeed(hit.hex)} {...ripple}
+                        style={{ background: hit.hex }}>
+                        {labSeed === hit.hex && <Check size={16} />}
+                      </AospRippleSurface>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+            <div className="stx-card stx-color-lab-card stx-scheme-card">
+              <div className="stx-card-head"><h3>配置色彩方案</h3><Palette size={16} /></div>
+              <p className="stx-card-note">
+                种子 {labSeed || seed} · 方案 {SCHEME_VARIANTS.find(v => v.id === variant)?.name} · {dark ? '深色' : '浅色'}
+                （方案变体在「外观」分组切换）
+              </p>
+              <div className="stx-scheme-preview" aria-label="色彩方案预览">
+                {SCHEME_ROLES.map(r => {
+                  const hex = String(deriveScheme(labSeed || seed, variant, dark)[r.key] ?? '');
+                  return (
+                    <div className="stx-scheme-swatch" key={r.key}>
+                      <i style={{ background: hex }} />
+                      <span>{r.label}</span>
+                      <code>{hex}</code>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="stx-action-row">
+                <AospRippleSurface className="stx-action-btn" role="button" tabIndex={0}
+                  ariaLabel="应用色彩方案" onClick={() => applyLabSeed(labSeed || seed)} {...ripple}>
+                  <Check size={15} /> 应用方案
+                </AospRippleSurface>
+                <AospRippleSurface className="stx-action-btn" role="button" tabIndex={0}
+                  ariaLabel="取色分组读取系统色" onClick={() => readSystemColors(true)} {...ripple}>
+                  <Camera size={15} /> 系统取色
+                </AospRippleSurface>
+              </div>
+              <p className="stx-card-note stx-card-note-tight">候选色 → HCT 派生 31 角色 → 注入 --m3-* 与 APK 的系统色同源。</p>
+            </div>
               </div>
             </div>
         </section>

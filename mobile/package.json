@@ -1,0 +1,17 @@
+{
+  "name": "sandtrix-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "流沙方块 · Capacitor 混合壳（主题色插件 + 返回键穿透 + 简洁矢量图标）",
+  "scripts": {
+    "android": "cap add android",
+    "sync": "cap sync android",
+    "setup": "node scripts/setup-android.mjs"
+  },
+  "devDependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/cli": "8.6.2",
+    "@capacitor/core": "8.6.2"
+  }
+}

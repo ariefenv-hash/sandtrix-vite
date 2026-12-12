@@ -1,0 +1,14 @@
+{
+  "appId": "com.ariefenv.sandtrix",
+  "appName": "流沙方块",
+  "webDir": "../dist",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#10131c"
+  },
+  "plugins": {
+    "CapacitorCookies": { "enabled": false },
+    "CapacitorHttp": { "enabled": false }
+  }
+}
