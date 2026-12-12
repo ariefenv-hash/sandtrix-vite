@@ -13,6 +13,7 @@ import { buildM3Theme, hexToRgb01, type M3ThemeTokens, type ThemeVariant } from 
 import { probeSystemColors, rolesToCssVars, type SystemColors } from './theme/materialYou';
 import { analyzeImage, deriveScheme, SCHEME_VARIANTS, SCHEME_ROLES, type ImageAnalysis } from './theme/imagePalette';
 import { installBackPassthrough } from './theme/backPassthrough';
+import { createPhysicsMotion, type PhysicsMotion, type NudgeKind } from './fx/physicsMotion';
 import { AospRippleSurface } from './drop-in/components/AospRippleSurface';
 import { AospExpressiveSlider } from './drop-in/components/AospExpressiveSlider';
 import { AospExpressiveSwitch } from './drop-in/components/AospExpressiveSwitch';
@@ -278,6 +279,14 @@ export default function App() {
   const toastSeq = useRef(0);
   const keyRepeat = useRef<{ dir: number; delay: number | null; timer: number | null }>({ dir: 0, delay: null, timer: null });
   const engineRef = useRef<Engine | null>(null);
+  /* 第 8 轮：物理质感动效层（纯附加，只读引擎状态，不参与判定） */
+  const motionRef = useRef<PhysicsMotion | null>(null);
+  if (!motionRef.current) motionRef.current = createPhysicsMotion();
+  const motion = motionRef.current;
+  const nudge = useCallback((kind: NudgeKind) => {
+    const e = engineRef.current;
+    if (e) motion.nudge(kind, e.G, e.R);
+  }, [motion]);
   const overlayRef = useRef<OverlayKind>('start');
 
   const scoreRef = useRef<HTMLSpanElement>(null);
@@ -442,7 +451,10 @@ export default function App() {
     });
     engineRef.current = { R, G };
     /* 只读调试句柄：供浏览器实证构造场景，不参与 UI 逻辑 */
-    (window as any).__SANDTRIX__ = { get G() { return G; }, CFG, Grid, Game, Renderer, FX, AudioFX };
+    motion.setReduced(reducedMotionRef.current);
+    motion.reset();
+    (window as any).__SANDTRIX__ = { get G() { return G; }, CFG, Grid, Game, Renderer, FX, AudioFX,
+      get motion() { return motion; }, get motionStats() { return motion.stats; } };
     drawNextQueue([nextRef.current, next2Ref.current, next3Ref.current], G);
     if (holdRef.current) drawHold(holdRef.current, G);
 
@@ -456,6 +468,7 @@ export default function App() {
       const dt = Math.min(50, ts - last);
       last = ts;
       Game.update(G, dt);
+      motion.observe(G, dt, R);
       const nearPct = (CFG.COLS - CFG.NEAR_SPAN_COLS) / CFG.COLS;
       Renderer.render(R, G.grid, G.piece, {
         time: G.time, shake: G.shake, dangerRatio: G.dangerRatio,
@@ -463,6 +476,7 @@ export default function App() {
         nearSpan: G.progress.pct >= nearPct && G.progress.pct < 1,
         reducedMotion: reducedMotionRef.current,
       });
+      motion.draw(R.ctx, R);
       FX.update(dt / 1000);
       R.ctx.save();
       R.ctx.translate(R.PAD, R.PAD);
@@ -471,8 +485,19 @@ export default function App() {
 
       /* HUD 直接写 DOM，避免 60fps React 重渲染（与原版 hudCache 同思路） */
       if (cache.score !== G.score) {
+        const grew = G.score > cache.score && cache.score >= 0;
         cache.score = G.score;
-        if (scoreRef.current) scoreRef.current.textContent = String(G.score);
+        if (scoreRef.current) {
+          scoreRef.current.textContent = String(G.score);
+          /* R8：数值像被冲击顶起一样弹一下，弹簧曲线回落；减弱动效时跳过 */
+          if (grew && !reducedMotionRef.current) {
+            try {
+              scoreRef.current.animate(
+                [{ transform: 'scale(1.16)' }, { transform: 'scale(.975)' }, { transform: 'scale(1)' }],
+                { duration: 300, easing: 'cubic-bezier(.22, 1.32, .36, 1)' });
+            } catch { /* WAAPI 不可用时静默降级 */ }
+          }
+        }
       }
       const bestShow = Math.max(G.best, G.score);
       if (cache.best !== bestShow) {
@@ -488,6 +513,13 @@ export default function App() {
         cache.combo = comboShow;
         if (comboRef.current) comboRef.current.textContent = comboShow >= 2 ? 'x' + comboShow : '—';
         comboChipRef.current?.classList.toggle('active', comboShow >= 2);
+        if (comboShow > 1 && !reducedMotionRef.current && comboChipRef.current) {
+          try {
+            comboChipRef.current.animate(
+              [{ transform: 'scale(1.1)' }, { transform: 'scale(.98)' }, { transform: 'scale(1.05)' }],
+              { duration: 340, easing: 'cubic-bezier(.22, 1.32, .36, 1)' });
+          } catch { /* 静默降级 */ }
+        }
       }
       const progCols = Math.round(G.progress.pct * CFG.COLS);
       if (cache.prog !== progCols) {
@@ -569,6 +601,7 @@ export default function App() {
     const e = engineRef.current;
     if (!e) return;
     if (Game.hold(e.G)) {
+      nudge('hold');
       if (holdRef.current) drawHold(holdRef.current, e.G);
       drawNextQueue(getNextCanvases(), e.G);
     }
@@ -592,7 +625,7 @@ export default function App() {
         kr.delay = null;
         kr.timer = window.setInterval(() => {
           const e2 = engineRef.current;
-          if (e2 && e2.G.state === 'playing') Game.move(e2.G, dir);
+          if (e2 && e2.G.state === 'playing') { Game.move(e2.G, dir); nudge(dir < 0 ? 'left' : 'right'); }
         }, CFG.KEY_ARR_MS);
       }, CFG.KEY_DAS_MS);
     };
@@ -603,13 +636,13 @@ export default function App() {
       const key = ev.key;
       if (G.state === 'playing' && MOVE_KEYS.indexOf(key) !== -1) ev.preventDefault();
       if (key === 'ArrowLeft' || key === 'a' || key === 'A') {
-        if (!ev.repeat) { Game.move(G, -1); startRepeat(-1); }
+        if (!ev.repeat) { Game.move(G, -1); nudge('left'); startRepeat(-1); }
       } else if (key === 'ArrowRight' || key === 'd' || key === 'D') {
-        if (!ev.repeat) { Game.move(G, 1); startRepeat(1); }
+        if (!ev.repeat) { Game.move(G, 1); nudge('right'); startRepeat(1); }
       } else if (key === 'ArrowUp' || key === 'w' || key === 'W' || key === 'x' || key === 'X') {
-        if (!ev.repeat) Game.rotate(G);
+        if (!ev.repeat) { Game.rotate(G); nudge('rotate'); }
       } else if (key === 'ArrowDown' || key === 's' || key === 'S') G.softDrop = true;
-      else if (key === ' ') { if (!ev.repeat) Game.hardDrop(G); }
+      else if (key === ' ') { if (!ev.repeat) { Game.hardDrop(G); nudge('slam'); } }
       else if (key === 'c' || key === 'C' || key === 'Shift') { if (!ev.repeat) doHold(); }
       else if (key === 'p' || key === 'P') togglePause();
       else if (key === 'm' || key === 'M') toggleMute();
@@ -632,7 +665,7 @@ export default function App() {
       document.removeEventListener('keyup', onUp);
       stopRepeat();
     };
-  }, [togglePause, toggleMute, restart, doHold]);
+  }, [togglePause, toggleMute, restart, doHold, nudge]);
 
   /* ---------------- 调参（写入 CFG 单一真源，当前局即时生效） ---------------- */
   const applyGravity = useCallback((v: number) => {
@@ -675,8 +708,8 @@ export default function App() {
     CFG.USE_7BAG = v; setUseBag(v);
   }, []);
   const applyReduced = useCallback((v: boolean) => {
-    CFG.REDUCED_MOTION = v; reducedMotionRef.current = v; setReducedMotion(v);
-  }, []);
+    CFG.REDUCED_MOTION = v; reducedMotionRef.current = v; motion.setReduced(v); setReducedMotion(v);
+  }, [motion]);
   const applyArr = useCallback((v: number) => {
     CFG.KEY_ARR_MS = v; setArr(v);
   }, []);
@@ -826,6 +859,7 @@ export default function App() {
       if (!e || e.G.state !== 'playing') return;
       const n = Math.min(6, Math.abs(steps));
       for (let i = 0; i < n; i++) Game.move(e.G, Math.sign(steps));
+      nudge(steps < 0 ? 'left' : 'right');
       lastX += steps * 26;
       horizontal = true;
       AudioFX.swipe();
@@ -837,9 +871,9 @@ export default function App() {
       const e = engineRef.current;
       if (!e || e.G.state !== 'playing') return;
       if (!horizontal && dy <= -40 && Math.abs(dy) > Math.abs(dx)) {
-        Game.rotate(e.G); AudioFX.swipe(); acted = true;
+        Game.rotate(e.G); nudge('rotate'); AudioFX.swipe(); acted = true;
       } else if (!horizontal && dy >= 48 && Math.abs(dy) > Math.abs(dx)) {
-        Game.hardDrop(e.G); AudioFX.swipe(); acted = true;
+        Game.hardDrop(e.G); nudge('slam'); AudioFX.swipe(); acted = true;
       }
     };
     c.addEventListener('pointerdown', down);
@@ -885,12 +919,12 @@ export default function App() {
 
   const engine = engineRef;
   const touchActions = {
-    left: bindHold(() => engine.current && Game.move(engine.current.G, -1), 70),
-    right: bindHold(() => engine.current && Game.move(engine.current.G, 1), 70),
-    rot: bindHold(() => engine.current && Game.rotate(engine.current.G)),
+    left: bindHold(() => { if (engine.current) { Game.move(engine.current.G, -1); nudge('left'); } }, 70),
+    right: bindHold(() => { if (engine.current) { Game.move(engine.current.G, 1); nudge('right'); } }, 70),
+    rot: bindHold(() => { if (engine.current) { Game.rotate(engine.current.G); nudge('rotate'); } }),
     down: bindHold(() => { if (engine.current) engine.current.G.softDrop = true; }, 0,
       () => { if (engine.current) engine.current.G.softDrop = false; }),
-    drop: bindHold(() => engine.current && Game.hardDrop(engine.current.G)),
+    drop: bindHold(() => { if (engine.current) { Game.hardDrop(engine.current.G); nudge('slam'); } }),
   };
 
   return (

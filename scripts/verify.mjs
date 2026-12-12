@@ -242,6 +242,36 @@ const grid7 = read7('src/game/grid.js');
 ok(/var start = r \* COLS;/.test(grid7) && /cl\.maxC >= COLS - 1/.test(grid7), 'R7 回潮：横贯判定被改动');
 ok(/max-height: min\(78vh/.test(read7('src/index.css')), 'R7 回潮：设置底页限高丢失');
 
+// ⑥ 第 8 轮：增强物理质感的交互动画
+const pm = 'src/fx/physicsMotion.ts';
+ok(has7(pm), 'R8 缺物理动效层 physicsMotion.ts');
+if (has7(pm)) {
+  const t = read7(pm);
+  for (const k of ['createPhysicsMotion', 'stepSpring', 'M3_SPRING_EXPRESSIVE_FAST',
+                   'observe', 'nudge', 'draw', 'setReduced', 'diffFlow', 'onLand',
+                   'pushRing', 'pushSparks', 'MAX_SPARKS', '460 * dt', 'stats']) {
+    ok(t.includes(k), 'physicsMotion.ts 缺 ' + k);
+  }
+  ok(/import \{ stepSpring/.test(t) && !/grid\.color\s*=/.test(t),
+    'R8 动效层不得写入判定层状态');
+}
+const app8 = read7('src/App.tsx');
+for (const k of ['createPhysicsMotion', 'motion.observe(G, dt, R)', 'motion.draw(R.ctx, R)',
+                 'motion.setReduced(v)', "nudge('left')", "nudge('right')",
+                 "nudge('rotate')", "nudge('slam')", "nudge('hold')",
+                 'motionStats', "scoreRef.current.animate("]) {
+  ok(app8.includes(k), 'App.tsx 缺 R8 接入 ' + k);
+}
+const css8 = read7('src/index.css');
+for (const k of ['--stx-spring', 'stx-sheet-spring-in', ':active', 'data-reduced="true"',
+                 'cubic-bezier(.22, 1.32, .36, 1)', 'prefers-reduced-motion']) {
+  ok(css8.includes(k), 'index.css 缺 R8 反馈 ' + k);
+}
+/* R8 不改判定层、渲染器、粒子系统与 drop-in */
+const grid8 = read7('src/game/grid.js');
+ok(/var start = r \* COLS;/.test(grid8) && /cl\.maxC >= COLS - 1/.test(grid8), 'R8 回潮：横贯判定被改动');
+ok(/max-height: min\(78vh/.test(css8), 'R8 回潮：设置底页限高丢失');
+
 // ⑥ App.tsx 确实消费了 drop-in 组件
 const app = readFileSync(join(ROOT, 'src/App.tsx'), 'utf8');
 for (const k of ['AospRippleSurface', 'AospExpressiveSlider', 'AospExpressiveSwitch',

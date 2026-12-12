@@ -278,7 +278,7 @@
       "k": "C 键暂存生效",
       "ok": true,
       "extra": {
-        "shape": 5,
+        "shape": 7,
         "canHold": false
       }
     },
@@ -286,8 +286,8 @@
       "k": "同一块只能暂存一次",
       "ok": true,
       "extra": {
-        "hold1": 5,
-        "hold2": 5
+        "hold1": 7,
+        "hold2": 7
       }
     },
     {
@@ -322,23 +322,23 @@
       "ok": true,
       "extra": {
         "from": 26,
-        "to": 20
+        "to": 19
       }
     },
     {
       "k": "悬停不误移动方块",
       "ok": true,
       "extra": {
-        "from": 20,
-        "hover": 20
+        "from": 19,
+        "hover": 19
       }
     },
     {
       "k": "棋盘右滑手势移动",
       "ok": true,
       "extra": {
-        "from": 20,
-        "to": 23,
+        "from": 19,
+        "to": 22,
         "box": {
           "x": 317.515625,
           "y": 217.75
@@ -475,12 +475,12 @@
           0
         ],
         "classicDiff": [
-          4,
+          2,
           0,
           4,
-          4,
-          4,
-          0
+          10,
+          8,
+          4
         ]
       }
     },
@@ -582,11 +582,11 @@
       "extra": {
         "chance": 1,
         "colors": [
-          2,
-          2,
-          2
+          1,
+          1,
+          1
         ],
-        "last": 2
+        "last": 1
       }
     },
     {
@@ -631,7 +631,7 @@
       "extra": {
         "ok": true,
         "before": 0,
-        "after": 9,
+        "after": 4,
         "state": "playing"
       }
     },
@@ -891,7 +891,7 @@
       "extra": {
         "open": true,
         "display": "flex",
-        "h": 702,
+        "h": 705,
         "vh": 900,
         "handle": true,
         "aria": "true"
@@ -903,7 +903,7 @@
       "extra": {
         "open": true,
         "display": "flex",
-        "h": 702,
+        "h": 705,
         "vh": 900,
         "handle": true,
         "aria": "true"
@@ -1131,6 +1131,178 @@
         "fail11": [],
         "errs11": []
       }
+    },
+    {
+      "k": "R8 物理动效层已挂载",
+      "ok": true,
+      "extra": {
+        "rings": 0,
+        "sparks": 0,
+        "trails": 15,
+        "impacts": 0,
+        "nudges": 0,
+        "compression": 0
+      }
+    },
+    {
+      "k": "按钮按压缩放用弹簧曲线回弹",
+      "ok": true,
+      "extra": {
+        "iconTiming": "cubic-bezier(0.22, 1.32, 0.36, 1), ease, ease",
+        "iconDuration": "0.34s, 0.24s, 0.24s",
+        "tTiming": "cubic-bezier(0.22, 1.32, 0.36, 1), ease, ease",
+        "sheetAnim": "stx-sheet-spring-in",
+        "sheetDuration": "0.42s"
+      }
+    },
+    {
+      "k": "触屏方向键同款弹簧曲线",
+      "ok": true
+    },
+    {
+      "k": "底页弹簧惯性入场",
+      "ok": true,
+      "extra": {
+        "iconTiming": "cubic-bezier(0.22, 1.32, 0.36, 1), ease, ease",
+        "iconDuration": "0.34s, 0.24s, 0.24s",
+        "tTiming": "cubic-bezier(0.22, 1.32, 0.36, 1), ease, ease",
+        "sheetAnim": "stx-sheet-spring-in",
+        "sheetDuration": "0.42s"
+      }
+    },
+    {
+      "k": "按下时物理下沉（scale<1）",
+      "ok": true,
+      "extra": {
+        "pressed": "matrix(0.955019, 0, 0, 0.955019, 0, 1.43191)",
+        "released": "none"
+      }
+    },
+    {
+      "k": "松开后弹簧回到原位",
+      "ok": true,
+      "extra": {
+        "released": "none"
+      }
+    },
+    {
+      "k": "左右移动产生惯性细沙",
+      "ok": true,
+      "extra": {
+        "rings": 0,
+        "sparks": 5,
+        "trails": 0,
+        "impacts": 0,
+        "nudges": 1,
+        "compression": 0
+      }
+    },
+    {
+      "k": "旋转产生离心甩沙",
+      "ok": true,
+      "extra": {
+        "rings": 0,
+        "sparks": 13,
+        "trails": 0,
+        "impacts": 0,
+        "nudges": 2,
+        "compression": 0
+      }
+    },
+    {
+      "k": "落地触发冲击波（椭圆环）",
+      "ok": true,
+      "extra": {
+        "rings": 1,
+        "sparks": 36,
+        "trails": 1,
+        "impacts": 1,
+        "nudges": 3,
+        "compression": -0.059
+      }
+    },
+    {
+      "k": "落地触发板面 squash & stretch 弹簧",
+      "ok": true,
+      "extra": {
+        "rings": 1,
+        "sparks": 36,
+        "trails": 1,
+        "impacts": 1,
+        "nudges": 3,
+        "compression": -0.059
+      }
+    },
+    {
+      "k": "弹簧回弹落定（压缩归零）",
+      "ok": true,
+      "extra": {
+        "rings": 0,
+        "sparks": 0,
+        "trails": 0,
+        "impacts": 1,
+        "nudges": 3,
+        "compression": 0
+      }
+    },
+    {
+      "k": "沙粒滑塌差分出流动拖尾",
+      "ok": true,
+      "extra": {
+        "peak": 8,
+        "stats": {
+          "rings": 0,
+          "sparks": 0,
+          "trails": 0,
+          "impacts": 1,
+          "nudges": 3,
+          "compression": 0
+        }
+      }
+    },
+    {
+      "k": "消除级冲击叠加更强冲击波",
+      "ok": true,
+      "extra": {
+        "before": 1,
+        "after": 2
+      }
+    },
+    {
+      "k": "减弱动效清空动画层",
+      "ok": true,
+      "extra": {
+        "attr": "true",
+        "stats": {
+          "rings": 0,
+          "sparks": 0,
+          "trails": 0,
+          "impacts": 2,
+          "nudges": 3,
+          "compression": 0
+        }
+      }
+    },
+    {
+      "k": "减弱动效下交互不产生粒子",
+      "ok": true,
+      "extra": {
+        "rings": 0,
+        "sparks": 0,
+        "trails": 0,
+        "impacts": 2,
+        "nudges": 5,
+        "compression": 0
+      }
+    },
+    {
+      "k": "动效页零外链/失败/JS 错误",
+      "ok": true,
+      "extra": {
+        "ext12": [],
+        "fail12": [],
+        "errs12": []
+      }
     }
   ],
   "errors": [],
@@ -1146,8 +1318,9 @@
     "/data/workspace/r46/shots/sandtrix-r6-layout.png",
     "/data/workspace/r46/shots/sandtrix-r6-sheet.png",
     "/data/workspace/r46/shots/sandtrix-r6-mobile.png",
-    "/data/workspace/r46/shots/sandtrix-r7-color-lab.png"
+    "/data/workspace/r46/shots/sandtrix-r7-color-lab.png",
+    "/data/workspace/r46/shots/sandtrix-r8-physics-motion.png"
   ],
   "ok": true,
-  "checkedAt": "2026-12-12T12:00:44.743Z"
+  "checkedAt": "2026-12-12T12:52:39.393Z"
 }

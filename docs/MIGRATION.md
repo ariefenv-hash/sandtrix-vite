@@ -167,3 +167,16 @@ Sun、Moon、Palette、RotateCcw、Keyboard、ChevronLeft/Right、Bolt、Star、
 
 4 组 / 9 卡 / 11 开关；144 断言全绿；APK 由 CI 产出（本地沙盒无 Android SDK）。
 完整取舍与留口见 `docs/R7-THEME-PLUGIN-APK.md`。
+
+---
+
+# 第 8 轮 · 增强物理质感的交互动画
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/fx/physicsMotion.ts` | 新增纯附加动效层：事件差分 + 冲击波 / 惯性细沙 / 滑塌拖尾 / squash & stretch |
+| `src/App.tsx` | 挂载动效层、frame 差分与叠加绘制、12 处 `nudge` 注入、HUD WAAPI 弹跳、减弱动效同步 |
+| `src/index.css` | 按压缩放弹簧回弹、底页惯性入场、减弱动效守卫 |
+
+判定层 / `renderer.js` / `particles.js` / `drop-in` 44 文件零改动；弹簧复用 drop-in `stepSpring`。
+160 断言全绿，证据见 `docs/R8-PHYSICS-MOTION.md`。

@@ -603,3 +603,77 @@ body { background: #10131c; }
   .stx-scheme-preview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stx-sheet-tab { font-size: 11.5px; }
 }
+
+/* ============================================================
+ * 第 8 轮 · 增强物理质感的交互动画
+ * 按压缩放 → 弹簧回弹（overshoot）；底页惯性入场；HUD 数值弹跳由 WAAPI 驱动
+ * 全部受 data-reduced / prefers-reduced-motion 守卫
+ * ============================================================ */
+.stx-root {
+  --stx-spring: cubic-bezier(.22, 1.32, .36, 1);
+  --stx-press: cubic-bezier(.2, .9, .3, 1);
+}
+.stx-icon-btn, .stx-primary-btn, .stx-action-btn, .stx-t-btn,
+.stx-hold-btn, .stx-nav-item, .stx-scheme-btn, .stx-palette-btn,
+.stx-seed, .stx-lab-seed, .stx-sheet-tab {
+  transition: transform 340ms var(--stx-spring), box-shadow 240ms ease, filter 240ms ease;
+  will-change: transform;
+}
+/* 按下像压进沙面：略缩 + 下沉，松开由弹簧曲线回弹（轻微 overshoot） */
+.stx-icon-btn:active, .stx-action-btn:active, .stx-t-btn:active,
+.stx-hold-btn:active, .stx-nav-item:active, .stx-scheme-btn:active,
+.stx-palette-btn:active, .stx-seed:active, .stx-lab-seed:active,
+.stx-sheet-tab:active {
+  transform: scale(.955) translateY(1.5px);
+  filter: brightness(.94);
+  transition-duration: 90ms;
+  transition-timing-function: var(--stx-press);
+}
+.stx-primary-btn:active {
+  transform: scale(.965) translateY(2px);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--m3-primary) 26%, transparent);
+  transition-duration: 90ms;
+  transition-timing-function: var(--stx-press);
+}
+/* 触屏方向键：按下时像被沙粒顶住，带一点阻尼感 */
+.stx-t-btn:active { transform: scale(.9) translateY(2px); }
+.stx-seed:active, .stx-lab-seed:active { transform: scale(.88) translateY(2px); }
+
+/* 底页：弹簧惯性升起（位移 overshoot 后落定），替代原来的线性淡入 */
+@keyframes stx-sheet-spring-in {
+  0%   { transform: translateY(34px) scaleY(.985); opacity: .55; }
+  62%  { transform: translateY(-5px) scaleY(1.004); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+.stx-sheet { animation: stx-sheet-spring-in 420ms var(--stx-spring) both; }
+.stx-sheet-handle { transition: transform 300ms var(--stx-spring); }
+.stx-sheet:active .stx-sheet-handle { transform: scaleX(1.12); }
+
+/* HUD 数值弹跳（WAAPI 内联关键帧，样式侧只兜底过渡） */
+.stx-chip-value { transition: color 200ms ease; }
+
+/* 减弱动效：不缩放、不回弹，只保留即时状态切换 */
+.stx-root[data-reduced="true"] .stx-icon-btn,
+.stx-root[data-reduced="true"] .stx-primary-btn,
+.stx-root[data-reduced="true"] .stx-action-btn,
+.stx-root[data-reduced="true"] .stx-t-btn,
+.stx-root[data-reduced="true"] .stx-hold-btn,
+.stx-root[data-reduced="true"] .stx-nav-item,
+.stx-root[data-reduced="true"] .stx-scheme-btn,
+.stx-root[data-reduced="true"] .stx-palette-btn,
+.stx-root[data-reduced="true"] .stx-seed,
+.stx-root[data-reduced="true"] .stx-lab-seed,
+.stx-root[data-reduced="true"] .stx-sheet-tab,
+.stx-root[data-reduced="true"] .stx-sheet,
+.stx-root[data-reduced="true"] .stx-sheet-handle {
+  animation: none !important; transition: none !important; transform: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stx-icon-btn, .stx-primary-btn, .stx-action-btn, .stx-t-btn,
+  .stx-hold-btn, .stx-nav-item, .stx-scheme-btn, .stx-palette-btn,
+  .stx-seed, .stx-lab-seed, .stx-sheet-tab, .stx-sheet {
+    animation-duration: 1ms !important; transition-duration: 1ms !important;
+  }
+  .stx-icon-btn:active, .stx-primary-btn:active, .stx-action-btn:active,
+  .stx-t-btn:active, .stx-seed:active, .stx-lab-seed:active { transform: none !important; }
+}
