@@ -99,10 +99,10 @@ HCT 派生，浏览器下自动降级为内置种子。
 - 本轮只新增 `src/theme/*`、扩展 `App.tsx` JSX 与主题 state、`index.css` 样式，
   以及 `mobile/**`、workflow、验证口径
 
-### APK 产物核验（CI 成功 run 48972031645）
+### APK 产物核验（CI 成功 run 48973587786）
 
 ```
-流沙方块-SandTrix-debug.apk   8,339,435 B · sha256 8b9b52baaa9469af…
+流沙方块-SandTrix-debug.apk   8,482,723 B · sha256 3331f564a5936c13…
 zip 条目 908 · testzip=None · APK Sig Block 42（v2 签名，debug key）
 classes3.dex  → BackPassthroughPlugin / com.getcapacitor.passthrough
 classes4.dex  → MaterialYouPlugin / com.materialyou.capacitor

@@ -98,7 +98,7 @@ Tailwind（v4）由宿主提供，满足 md3e drop-in README 里唯一保留的�
 - **线上图片取色**：设置底页第 4 分组「取色」与顶栏直达入口；上传图片 → canvas 感知量化 → 5 个候选种子 →
   HCT 派生 31 角色 → 4 种方案变体（柔和/鲜活/表现/清冽）实时重算 `--m3-*`。
 - 判定层、`src/drop-in/` 44 文件、名下仓库与 `md3e-try` 仓零改动；详见 `docs/R7-THEME-PLUGIN-APK.md`。
-- **APK 下载**：`https://ariefenv-hash.github.io/sandtrix-vite/downloads/sandtrix-debug.apk`（debug 签名，约 8.3 MB）。
+- **APK 下载**：`https://ariefenv-hash.github.io/sandtrix-vite/downloads/sandtrix-debug.apk`（debug 签名，约 8.5 MB）。
 
 ## 第 6 轮 · 安卓式布局重排
 
