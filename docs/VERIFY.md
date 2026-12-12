@@ -15,7 +15,7 @@
 - 画布 452×708（52×84 网格 ×8 + PAD），沙漏演示逐像素渲染 320,016 非空像素
 - drop-in 渲染：23 个 SVG（图标 + 7 形 Morph 加载指示器）、3 条 `role=slider`、2 枚 `role=switch`、4 枚色卡
 - `--m3-primary` 由 `buildM3Theme` 注入；切换种子色重算（琥珀 → 青碧），明暗切换生效
-- 开始弹层 → 开始 → 航况「航行中」；按住 ↓ 软降计分 74 分；P 暂停 / 继续；重开
+- 开始弹层 → 开始 → 状态「航行中」；按住 ↓ 软降计分 74 分；P 暂停 / 继续；重开
 - 音效开关 `aria-checked` 翻转、触屏开关强制显示、调参滑块键盘 130→135ms（写入 `CFG`）
 - 关于弹窗 / Escape 关闭
 - 零外链请求 / 零请求失败 / 零 JS 错误
@@ -66,8 +66,8 @@
 `sandtrix-r3-playing.png` / `sandtrix-r3-enhanced.png`（第 3 轮 UI 与反馈）、
 `sandtrix-r4-sandpile.png`（120 粒 45° 平滑大沙丘）/
 `sandtrix-r4-profile.png`（剖面折线 Δ1/1 与诊断）、
-`sandtrix-r5-modes.png`（三块预览 / 航志 HUD / 结算榜与分享码）/
-`sandtrix-r5-cards.png`（航志模式 / 自动化与实验 / 调色板卡）、
+`sandtrix-r5-modes.png`（三块预览 / 模式 HUD / 结算榜与分享码）/
+`sandtrix-r5-cards.png`（对局模式 / 自动化与实验 / 调色板卡）、
 `sandtrix-r6-layout.png`（桌面开局态）/ `sandtrix-r6-sheet.png`（设置底页）/
 `sandtrix-r6-mobile.png`（窄屏层级）/ `sandtrix-r7-color-lab.png`（图片取色与色彩方案）/
 `sandtrix-r8-physics-motion.png`（落地冲击波与惯性细沙）。

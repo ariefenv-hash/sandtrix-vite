@@ -124,7 +124,7 @@ Sun、Moon、Palette、RotateCcw、Keyboard、ChevronLeft/Right、Bolt、Star、
 | `src/game/grid.js` | `sideFree` 防穿墙、`makeOrders` 随机行序、`clearTimers.total` 两阶段动画计时 |
 | `src/game/renderer.js` | 白闪→淡出两阶段消除渲染 |
 | `src/game/audio.js` | `clear(combo)` 四档分级连消音 |
-| `src/App.tsx` / `src/index.css` | 航志模式卡、三槽预览、自动化与实验卡、调色板、结算 Top5 榜与分享码、HUD 航志 chip |
+| `src/App.tsx` / `src/index.css` | 对局模式卡、三槽预览、自动化与实验卡、调色板、结算 Top5 榜与分享码、HUD 模式 chip |
 
 9 项移植及逐条来源、未摘清单与理由、105 断言实测见 `docs/R5-GITHUB-INNOVATIONS.md`。
 **只借鉴机制，不复制代码或素材**；`Grid.analyze()` 与 `src/drop-in/` 仍零改动。

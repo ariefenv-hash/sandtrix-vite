@@ -85,7 +85,7 @@ README 与 `src/highscores.rs` / `src/autoplay.rs` / `src/theme.rs` 原文要点
 
 | # | 创新点 | 来源 | 本项目落地 |
 | --- | --- | --- | --- |
-| 1 | **模式 = 终止条件**（Endless / Timed / Clear40 / Zen） | [Setrixtui README Modes](https://github.com/Mjoyufull/Setrixtui)；禅模式参考方块流沙 | `CFG.MODE`；`game.update` 计时；限时 180s 到点 `overReason='timeup'`；Clear40 达标记 `modeDoneAt` 后继续玩；禅锁 Lv.1 恒速、顶到警戒区只削顶不判负；HUD「航志」chip 实时显示 |
+| 1 | **模式 = 终止条件**（Endless / Timed / Clear40 / Zen） | [Setrixtui README Modes](https://github.com/Mjoyufull/Setrixtui)；禅模式参考方块流沙 | `CFG.MODE`；`game.update` 计时；限时 180s 到点 `overReason='timeup'`；Clear40 达标记 `modeDoneAt` 后继续玩；禅锁 Lv.1 恒速、顶到警戒区只削顶不判负；HUD「模式」chip 实时显示 |
 | 2 | **Autoplay Bot + 自动重开** | [Setrixtui src/autoplay.rs](https://github.com/Mjoyufull/Setrixtui/blob/main/src/autoplay.rs) | `Game.botStep()` 枚举 4 旋转 × 全列落点，按「同色邻接 +3.2 / 靠墙 +4 / 落得低」评分，执行最优解再硬降；`BOT_INTERVAL_MS=280` 自动走子；`AUTO_RESTART` 在 onOver 后 900ms 重开 |
 | 3 | **下 1~3 块预览队列** | Setrixtui 难度 1~3 块；[lishuceo](https://github.com/lishuceo/sand-tetris) 3 槽位 | `G.nextQueue` 队列 + `consumeNext/fillQueue`；侧栏 3 个预览槽，「预览块数」滑块 1~3 即时刷新 |
 | 4 | **颜色重复偏置** | `sandtris/sandtris.github.io` 的 `dupChance`；Setrixtui 难度 40/20/8% | `CFG.DUP_CHANCE`（默认 0.2），出块有概率沿用上一块颜色，提升同色带可达性；「颜色重复偏置」滑块 0~0.6 |
@@ -117,7 +117,7 @@ README 与 `src/highscores.rs` / `src/autoplay.rs` / `src/theme.rs` 原文要点
 Chrome 153 + Playwright **105 断言全绿**（R2 39 + R3 17 + R4 19 + R5 30）。R5 关键实测：
 
 ```
-航志模式 4 档 / 航志 HUD / 三块预览槽 / 调色板 3 档   ✅
+对局模式 4 档 / 模式 HUD / 三块预览槽 / 调色板 3 档   ✅
 色盲调色板写入 CFG                    {id:'colorblind', rgb:[230,159,0]}
 预览块数滑块扩到 3 块                 {n:3, len:3, synced:true}
 颜色重复偏置生效                      {chance:1, colors:[2,2,2], last:2}
@@ -138,8 +138,8 @@ Clear40 达标记录用时                  {done:true, at:16.7, total:40, state
 前四轮回归**仍全绿**：单块落地不消除、补满 52 列才消 624 分、高柱 6 帧摊成
 `maxStep=1 / holes=0 / floating=0` 的斜堆、120 粒大沙丘覆盖 22/52 列。
 
-截图：`sandtrix-r5-modes.png`（三块预览 / 航志 HUD / 结算榜与分享码）、
-`sandtrix-r5-cards.png`（航志模式 / 自动化与实验 / 调色板卡）。
+截图：`sandtrix-r5-modes.png`（三块预览 / 模式 HUD / 结算榜与分享码）、
+`sandtrix-r5-cards.png`（对局模式 / 自动化与实验 / 调色板卡）。
 
 ## 六、如实留口
 

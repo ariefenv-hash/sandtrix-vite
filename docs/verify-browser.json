@@ -56,7 +56,7 @@
       "ok": true
     },
     {
-      "k": "航况=航行中",
+      "k": "状态=航行中",
       "ok": true
     },
     {
@@ -169,7 +169,7 @@
       "extra": {
         "score": 0,
         "total": 0,
-        "grains": 9,
+        "grains": 4,
         "pct": 0
       }
     },
@@ -278,7 +278,7 @@
       "k": "C 键暂存生效",
       "ok": true,
       "extra": {
-        "shape": 1,
+        "shape": 2,
         "canHold": false
       }
     },
@@ -286,8 +286,8 @@
       "k": "同一块只能暂存一次",
       "ok": true,
       "extra": {
-        "hold1": 1,
-        "hold2": 1
+        "hold1": 2,
+        "hold2": 2
       }
     },
     {
@@ -322,23 +322,23 @@
       "ok": true,
       "extra": {
         "from": 26,
-        "to": 19
+        "to": 20
       }
     },
     {
       "k": "悬停不误移动方块",
       "ok": true,
       "extra": {
-        "from": 19,
-        "hover": 19
+        "from": 20,
+        "hover": 20
       }
     },
     {
       "k": "棋盘右滑手势移动",
       "ok": true,
       "extra": {
-        "from": 19,
-        "to": 22,
+        "from": 20,
+        "to": 23,
         "box": {
           "x": 317.515625,
           "y": 217.75
@@ -477,9 +477,9 @@
         "classicDiff": [
           4,
           0,
-          4,
+          2,
           6,
-          4,
+          6,
           2
         ]
       }
@@ -536,11 +536,11 @@
       }
     },
     {
-      "k": "航志模式 4 档",
+      "k": "对局模式 4 档",
       "ok": true
     },
     {
-      "k": "航志 HUD chip 就位",
+      "k": "模式 HUD chip 就位",
       "ok": true
     },
     {
@@ -734,7 +734,7 @@
       "extra": {
         "mode": "clear40",
         "done": true,
-        "at": 16.699999999999818,
+        "at": 16.700000000000045,
         "total": 40,
         "state": "playing"
       }
@@ -745,7 +745,7 @@
       "extra": {
         "mode": "clear40",
         "done": true,
-        "at": 16.699999999999818,
+        "at": 16.700000000000045,
         "total": 40,
         "state": "playing"
       }
@@ -1138,7 +1138,7 @@
       "extra": {
         "rings": 0,
         "sparks": 0,
-        "trails": 23,
+        "trails": 21,
         "impacts": 0,
         "nudges": 0,
         "compression": 0
@@ -1214,7 +1214,7 @@
       "ok": true,
       "extra": {
         "rings": 1,
-        "sparks": 34,
+        "sparks": 36,
         "trails": 1,
         "impacts": 1,
         "nudges": 3,
@@ -1226,7 +1226,7 @@
       "ok": true,
       "extra": {
         "rings": 1,
-        "sparks": 34,
+        "sparks": 36,
         "trails": 1,
         "impacts": 1,
         "nudges": 3,
@@ -1249,7 +1249,7 @@
       "k": "沙粒滑塌差分出流动拖尾",
       "ok": true,
       "extra": {
-        "peak": 8,
+        "peak": 7,
         "stats": {
           "rings": 0,
           "sparks": 0,
@@ -1336,7 +1336,7 @@
         "paused": false,
         "currentSrc": "http://127.0.0.1:8860/sandtrix-vite/audio/sandtrix-bgm.ogg",
         "ready": 4,
-        "t": 0.573141,
+        "t": 0.604229,
         "volume": 0.36
       }
     },
@@ -1401,5 +1401,5 @@
     "/data/workspace/r46/shots/sandtrix-r8-physics-motion.png"
   ],
   "ok": true,
-  "checkedAt": "2026-12-12T16:04:38.161Z"
+  "checkedAt": "2026-12-12T20:42:26.903Z"
 }

@@ -162,7 +162,7 @@ for (const k of ['function sideFree','function makeOrders','SAND_ROW_SHUFFLE','t
 }
 ok(audio5.includes('combo1~combo4') || audio5.includes('var seqs'), 'audio.js 缺分级连消音');
 for (const k of ['MODES','PALETTE_NAMES','makeShareCode','topScores','drawNextQueue',
-                 'applyMode','applyPaletteD','applyAutoplay','stx-ov-share','航志模式']) {
+                 'applyMode','applyPaletteD','applyAutoplay','stx-ov-share','对局模式']) {
   ok(app5.includes(k), 'App.tsx 缺 R5 能力 ' + k);
 }
 // 判定层不回潮

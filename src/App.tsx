@@ -756,7 +756,7 @@ export default function App() {
   /* ---------------- 第 5 轮：模式 / 调色板 / 预览 / Bot / 物理细节 ---------------- */
   const applyMode = useCallback((id: string) => {
     CFG.MODE = id; setMode(id);
-    setLiveMsg('航志模式：' + (MODES.find(m => m.id === id)?.name || id) + '（下一局生效）');
+    setLiveMsg('对局模式：' + (MODES.find(m => m.id === id)?.name || id) + '（下一局生效）');
   }, []);
   const applyPaletteD = useCallback((id: string) => {
     appPalette(id); setPalette(id);
@@ -1037,11 +1037,11 @@ export default function App() {
             <span className="stx-chip-value" ref={clearsRef}>0</span>
           </div>
           <div className="stx-chip stx-mode-chip">
-            <span className="stx-chip-label">航志</span>
+            <span className="stx-chip-label">模式</span>
             <span className="stx-chip-value stx-mode" ref={modeRef}>无尽 00:00</span>
           </div>
           <div className="stx-chip stx-state-chip">
-            <span className="stx-chip-label">航况</span>
+            <span className="stx-chip-label">状态</span>
             <span className="stx-chip-value stx-state">
               {gameState === 'playing' ? (autoplay ? '自动演示' : '航行中') : gameState === 'paused' ? '已暂停' : gameState === 'over' ? '流沙停息' : '待启航'}
             </span>
@@ -1315,12 +1315,12 @@ export default function App() {
             </div>
 
             <div className="stx-card">
-              <div className="stx-card-head"><h3>航志模式</h3><SkipForward size={16} /></div>
+              <div className="stx-card-head"><h3>对局模式</h3><SkipForward size={16} /></div>
               <div className="stx-mode-row">
                 {MODES.map(m => (
                   <AospRippleSurface key={m.id}
                     className={'stx-mode-btn' + (mode === m.id ? ' active' : '')}
-                    role="button" tabIndex={0} ariaLabel={'航志模式 ' + m.name}
+                    role="button" tabIndex={0} ariaLabel={'对局模式 ' + m.name}
                     onClick={() => applyMode(m.id)} {...ripple}>
                     <m.icon size={15} /> {m.name}
                   </AospRippleSurface>
