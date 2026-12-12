@@ -8,7 +8,8 @@
 **第 3 轮做了全面体验增强**（7-bag、暂存、键盘连发、手势、难度预设、引导、里程碑、生涯统计、偏好记忆等）；
 **第 4 轮按 Sandtrix 维基规则重写流沙物理**，落地迅速摊成 45° 平滑斜状沙堆，并附剖面诊断与经典物理 A/B 对照；
 **第 5 轮实查 GitHub 同主题仓库**，把模式系统 / 自动演示 Bot / 三块预览 / 色盲调色板 / 本地榜与分享码等 9 项创新移植过来；
-**第 6 轮按 Android / Google 应用习惯重排 UI**，右侧管理长列收进分组设置底页，且刻意不采用「应用图标 + 大标签名」开场头。
+**第 6 轮按 Android / Google 应用习惯重排 UI**，右侧管理长列收进分组设置底页，且刻意不采用「应用图标 + 大标签名」开场头；
+**第 7 轮配置名下仓库已应用的主题色插件与 APK**，加混合开发返回键穿透、简洁矢量图标，线上站支持上传图片识别主题色并配置色彩方案。
 原版 11 文件原封不动留在 `legacy/sandtrix/`，随时可对照。
 
 ## 一键运行
@@ -83,6 +84,21 @@ Tailwind（v4）由宿主提供，满足 md3e drop-in README 里唯一保留的�
 4. 计分：`横贯带颗粒数 × 12 × 连锁倍率`；6 秒内连续横贯倍率递增（x1 → x1.5 → x2 …），**每次连消额外延长 0.9 秒窗口**。
 5. 每 4 次消除提速一级，下落节奏加快 10ms，下限 48ms。
 6. 沙粒融入顶部红色警戒线，或沙块出生点被持续堵住，游戏结束。
+
+## 第 7 轮 · 主题色插件与 APK / 返回键穿透 / 图片取色
+
+- **主题色插件**：从名下仓库 `frostwaste-md3e-aosp17/local_modules/capacitor-material-you` 按原码复制 11 文件，
+  配置到 Capacitor 8 混合壳（`com.ariefenv.sandtrix`）；Web 侧 `src/theme/materialYou.ts` 读取系统 Monet 31 角色，
+  浏览器安全降级、回前台刷新。
+- **APK**：`.github/workflows/build-apk.yml` 在 CI 上 `npx cap add android` → 装配脚本 → `assembleDebug`；
+  产物同时作为 artifact 与线上站 `downloads/sandtrix-debug.apk` 提供（debug 签名）。
+- **返回键穿透**：新增 `capacitor-back-passthrough` 插件 + `MainActivity` 覆写返回键，
+  先 `evaluateJavascript("window.__STX_BACK__()")` 问 Web 层，未消费才 `goBack() / finish()`。
+- **简洁矢量图标**：adaptive-icon + 单色 vector 沙漏 + monochrome；线上站 `icon.svg` / `manifest.webmanifest`。
+- **线上图片取色**：设置底页第 4 分组「取色」与顶栏直达入口；上传图片 → canvas 感知量化 → 5 个候选种子 →
+  HCT 派生 31 角色 → 4 种方案变体（柔和/鲜活/表现/清冽）实时重算 `--m3-*`。
+- 判定层、`src/drop-in/` 44 文件、名下仓库与 `md3e-try` 仓零改动；详见 `docs/R7-THEME-PLUGIN-APK.md`。
+- **APK 下载**：`https://ariefenv-hash.github.io/sandtrix-vite/downloads/sandtrix-debug.apk`（debug 签名，约 8.3 MB）。
 
 ## 第 6 轮 · 安卓式布局重排
 
@@ -195,7 +211,8 @@ Tailwind（v4）由宿主提供，满足 md3e drop-in README 里唯一保留的�
 
 - **逐轮边界**：第 1 轮只改模块形态与 UI；第 2 轮改消除判定与辅助层；第 3 轮改输入、
   随机、节奏与反馈层；**第 4 轮按规则重写沙粒物理**；**第 5 轮移植 GitHub 同主题创新点**；
-  **第 6 轮按安卓习惯重排 UI**（只动 `App.tsx` JSX 与布局 CSS）。
+  **第 6 轮按安卓习惯重排 UI**（只动 `App.tsx` JSX 与布局 CSS）；**第 7 轮加主题色插件/APK/返回键穿透/图片取色**
+  （新增 `src/theme/*` 与 `mobile/**`，不改判定层）。
   `analyze()` 判定自第 2 轮起零改动；**形状库、52×84 网格、存档键始终原样**；
   音效引擎只追加/分档方法、未改合成器本体。
 - **正统规则来源**：Sandtrix / Setris 的「同色沙粒横贯全场」规则见 `docs/R2-FIX.md`；

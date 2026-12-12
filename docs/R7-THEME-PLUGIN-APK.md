@@ -43,7 +43,7 @@ Capacitor 8.6.2（与名下插件 devDep 同版本线）。
 7. 覆盖简洁矢量图标资源
 8. 写 `strings.xml` 的 `app_name`，产出 `android/build-info.json` 摘要
 
-APK 由 `.github/workflows/build-apk.yml` 在 GitHub Actions 上构建：
+APK 由 `.github/workflows/build-apk.yml` 在 GitHub Actions 上构建（本地沙盒无 Android SDK）：
 runner 预装 Android SDK（platforms;android-36 / build-tools;36.0.0）、JDK 21、Node 22，
 `npm install && npm run build` → `npm install --prefix mobile && npx cap add android`
 → 装配脚本 → `./gradlew assembleDebug`。
@@ -99,11 +99,32 @@ HCT 派生，浏览器下自动降级为内置种子。
 - 本轮只新增 `src/theme/*`、扩展 `App.tsx` JSX 与主题 state、`index.css` 样式，
   以及 `mobile/**`、workflow、验证口径
 
+### APK 产物核验（CI 成功 run 48972031645）
+
+```
+流沙方块-SandTrix-debug.apk   8,339,435 B · sha256 8b9b52baaa9469af…
+zip 条目 908 · testzip=None · APK Sig Block 42（v2 签名，debug key）
+classes3.dex  → BackPassthroughPlugin / com.getcapacitor.passthrough
+classes4.dex  → MaterialYouPlugin / com.materialyou.capacitor
+classes7.dex  → __STX_BACK__ / passthroughBack（MainActivity）
+assets/capacitor.plugins.json → 两个插件 classpath 注册
+assets/public/ → 8 项（index.html / css / js / icon.svg / manifest / 源码包 / cordova 桥）
+res/mipmap-anydpi-v26/ic_launcher.xml → adaptive-icon + monochrome（二进制 AXML）
+AndroidManifest.xml（AXML UTF-16）→ com.ariefenv.sandtrix / MainActivity
+```
+
+线上下载：`https://ariefenv-hash.github.io/sandtrix-vite/downloads/sandtrix-debug.apk`
+（站内「外观」分组页脚有 `Android APK` 链接；CI 发布到 gh-pages `downloads/`，
+推送脚本会保留该目录）。
+
 ## 七、实测
 
 `npm run verify` 静态闸门新增 R7 断言：插件文件与 Monet/壁纸降级路径、
 返回键穿透宿主关键字、矢量图标 adaptive/monochrome、APK 构建链、装配脚本、
 Web 三模块关键 API、线上图标清单、判定层不回潮。`tsc --noEmit` 与 `vite build` RC=0。
+
+截图：`sandtrix-r7-color-lab.png`（上传图片 / 候选主题色 / 色彩方案预览）、
+测试素材 `r7-palette-test.png`（240×240 橙色主色 + 青色三角）。
 
 Chrome + Playwright **144 断言全绿**（前六轮 127 项全部保留，R6 分组断言
 由 3 组/6 卡/10 开关更新为 4 组/9 卡/11 开关）。R7 关键数字：
@@ -124,7 +145,7 @@ Chrome + Playwright **144 断言全绿**（前六轮 127 项全部保留，R6 �
 
 - **本地沙盒没有 Android SDK / Gradle / javac，APK 由 GitHub Actions 云端构建**；
   workflow 在 `main` 上提供 `workflow_dispatch` 与 `push` 触发，产物为 artifact
-  与线上站下载目录（见交付说明）。
+  与线上站下载目录；本地核验 APK 内容时通过 GitHub blob API 取回文件。
 - **debug 签名**：`assembleDebug` 产出的是 Android 调试密钥签名的可安装 APK，
   未做 release 签名 / 混淆 / Play 上架；安装前需允许「未知来源」。
 - **Monet 完整色板需要 Android 12+（API 31）真机**；8.1–11 走壁纸种子 +

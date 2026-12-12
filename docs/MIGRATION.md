@@ -146,3 +146,24 @@ Sun、Moon、Palette、RotateCcw、Keyboard、ChevronLeft/Right、Bolt、Star、
 9 张卡 / 660px → 3 张常驻卡 / 444px + 6 张管理卡收进底页；
 棋盘上沿 y=167；滑块 9 / 开关 10 计数不回潮。
 详细取舍、实测与留口见 `docs/R6-ANDROID-LAYOUT.md`。
+
+---
+
+# 第 7 轮 · 主题色插件与 APK
+
+| 文件 | 改动 |
+| --- | --- |
+| `mobile/local_modules/capacitor-material-you/**` | 名下仓库 `frostwaste-md3e-aosp17` 已应用的插件，11 文件按原码复制 |
+| `mobile/local_modules/capacitor-back-passthrough/**` | 新插件：`backPressed` 事件 / `consumeBack` / `isAvailable` |
+| `mobile/patches/**` | 返回键穿透宿主 `MainActivity.java` + 简洁矢量 adaptive-icon |
+| `mobile/scripts/setup-android.mjs` | 8 步装配（module / gradle / 插件注册表 / assets / 宿主 / 图标 / 应用名） |
+| `mobile/capacitor.config.json`、`mobile/package.json` | `com.ariefenv.sandtrix` / Capacitor 8.6.2 |
+| `.github/workflows/build-apk.yml` | CI 构建 debug APK + 发布到线上站下载目录 |
+| `src/theme/materialYou.ts` | 系统 Monet 桥（Proxy 不外泄、永不 reject、回前台刷新） |
+| `src/theme/imagePalette.ts` | 图片上传 → 感知量化 → 候选种子 → HCT 方案派生 |
+| `src/theme/backPassthrough.ts` | `window.__STX_BACK__` 与 popstate 降级 |
+| `src/App.tsx`、`src/index.css` | 第 4 分组「取色」、变体配置、系统色开关、顶栏入口、样式 |
+| `public/icon.svg`、`public/manifest.webmanifest` | 简洁矢量图标与线上清单 |
+
+4 组 / 9 卡 / 11 开关；144 断言全绿；APK 由 CI 产出（本地沙盒无 Android SDK）。
+完整取舍与留口见 `docs/R7-THEME-PLUGIN-APK.md`。

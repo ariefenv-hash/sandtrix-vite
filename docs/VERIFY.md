@@ -10,7 +10,7 @@
 
 ## 浏览器实证（Chrome 153 + Playwright，`docs/verify-browser.json`）
 
-**127 断言全绿**，含：
+**144 断言全绿**，含：
 
 - 画布 452×708（52×84 网格 ×8 + PAD），沙漏演示逐像素渲染 320,016 非空像素
 - drop-in 渲染：23 个 SVG（图标 + 7 形 Morph 加载指示器）、3 条 `role=slider`、2 枚 `role=switch`、4 枚色卡
@@ -69,14 +69,33 @@
 `sandtrix-r5-modes.png`（三块预览 / 航志 HUD / 结算榜与分享码）/
 `sandtrix-r5-cards.png`（航志模式 / 自动化与实验 / 调色板卡）、
 `sandtrix-r6-layout.png`（桌面开局态）/ `sandtrix-r6-sheet.png`（设置底页）/
-`sandtrix-r6-mobile.png`（窄屏层级）。
+`sandtrix-r6-mobile.png`（窄屏层级）/ `sandtrix-r7-color-lab.png`（图片取色与色彩方案）。
+
+### 第 7 轮 主题色插件 / APK（独立页面，17 项）
+
+| 断言 | 实测 |
+| --- | --- |
+| 顶栏取色入口 / 直达第 4 分组 | `displays:['none','none','none','flex']` |
+| 上传图片识别分析 | `240×240 · 有效采样 5184 像素 · 候选 5 色` |
+| 候选色 / 方案预览 | 5 个候选、9 个角色 hex |
+| 应用方案重算动态取色 | `#F9BA72 → #81D5CE` |
+| 4 种变体 / 切换重算 | 表现 → `#FBBA66` |
+| 系统色插件浏览器降级 | `浏览器 · 插件不可用`，开关 false |
+| 返回键穿透 | `__STX_BACK__` 已装，底页开启时返回 true 并收起 |
+| 简洁矢量图标 / 清单 | `./icon.svg` + `image/svg+xml`，无渐变 |
+| 零外链 / 失败 / JS 错误 | ✅ |
+
+R6 分组断言同步为 4 组 / 9 卡 / 11 开关。静态闸门加 R7 断言（插件文件与降级路径、
+穿透宿主、矢量图标、APK 构建链、装配脚本、三个 Web 模块、判定不回潮）。
+APK 由 GitHub Actions `assembleDebug` 构建（`docs/R7-THEME-PLUGIN-APK.md`）。
 
 ## 如实留口
 
 - 第 1 轮只改模块形态与 UI；第 2 轮改消除判定；第 3 轮改输入 / 随机 / 反馈层（判定零改动）；
   第 4 轮按规则重写沙粒物理（`analyze()` 仍零改动）；第 5 轮移植 GitHub 同主题创新点。
   **形状库、52×84 网格、存档键始终原样**，详见 `docs/R2-FIX.md` / `docs/R3-EXPERIENCE.md` /
-  `docs/R4-SAND-PHYSICS.md` / `docs/R5-GITHUB-INNOVATIONS.md` / `docs/R6-ANDROID-LAYOUT.md`。
+  `docs/R4-SAND-PHYSICS.md` / `docs/R5-GITHUB-INNOVATIONS.md` / `docs/R6-ANDROID-LAYOUT.md` /
+  `docs/R7-THEME-PLUGIN-APK.md`。
 - Tailwind v4 是 md3e drop-in 的宿主条件，本仓已提供；组件内 `dark:` 变体与原仓一致，
   本仓用 `.stx-card [class*="text-slate"]` 覆盖为 M3 主题变量（只作用于本仓卡片）。
 - `md3e-try` 仓本轮**零提交**，`src/drop-in/` 为其第 42 轮终态 44 文件的原样副本。

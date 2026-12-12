@@ -18,7 +18,7 @@
       "k": "drop-in 图标 / 加载指示器 SVG",
       "ok": true,
       "extra": {
-        "svg": 63
+        "svg": 75
       }
     },
     {
@@ -26,7 +26,7 @@
       "ok": true
     },
     {
-      "k": "10 枚 Expressive 开关",
+      "k": "11 枚 Expressive 开关（R7 含系统完整色板）",
       "ok": true
     },
     {
@@ -278,7 +278,7 @@
       "k": "C 键暂存生效",
       "ok": true,
       "extra": {
-        "shape": 2,
+        "shape": 5,
         "canHold": false
       }
     },
@@ -286,8 +286,8 @@
       "k": "同一块只能暂存一次",
       "ok": true,
       "extra": {
-        "hold1": 2,
-        "hold2": 2
+        "hold1": 5,
+        "hold2": 5
       }
     },
     {
@@ -314,7 +314,7 @@
       "k": "偏好已持久化",
       "ok": true,
       "extra": {
-        "len": 158
+        "len": 181
       }
     },
     {
@@ -475,12 +475,12 @@
           0
         ],
         "classicDiff": [
-          2,
+          4,
           0,
-          2,
-          6,
-          6,
-          4
+          4,
+          4,
+          4,
+          0
         ]
       }
     },
@@ -582,11 +582,11 @@
       "extra": {
         "chance": 1,
         "colors": [
-          0,
-          0,
-          0
+          2,
+          2,
+          2
         ],
-        "last": 0
+        "last": 2
       }
     },
     {
@@ -631,7 +631,7 @@
       "extra": {
         "ok": true,
         "before": 0,
-        "after": 4,
+        "after": 9,
         "state": "playing"
       }
     },
@@ -734,7 +734,7 @@
       "extra": {
         "mode": "clear40",
         "done": true,
-        "at": 16.600000000000136,
+        "at": 16.700000000000045,
         "total": 40,
         "state": "playing"
       }
@@ -745,7 +745,7 @@
       "extra": {
         "mode": "clear40",
         "done": true,
-        "at": 16.600000000000136,
+        "at": 16.700000000000045,
         "total": 40,
         "state": "playing"
       }
@@ -821,11 +821,11 @@
         "supportCards": 3,
         "supportH": 427,
         "boardH": 650,
-        "sheetCards": 6,
+        "sheetCards": 9,
         "navItems": 3,
         "navActive": 1,
-        "tabs": 3,
-        "pages": 3,
+        "tabs": 4,
+        "pages": 4,
         "backdropDisplay": "none"
       }
     },
@@ -836,26 +836,26 @@
         "supportCards": 3,
         "supportH": 427,
         "boardH": 650,
-        "sheetCards": 6,
+        "sheetCards": 9,
         "navItems": 3,
         "navActive": 1,
-        "tabs": 3,
-        "pages": 3,
+        "tabs": 4,
+        "pages": 4,
         "backdropDisplay": "none"
       }
     },
     {
-      "k": "管理卡 6 张收进底页分组",
+      "k": "管理卡 9 张收进 4 个分组",
       "ok": true,
       "extra": {
         "supportCards": 3,
         "supportH": 427,
         "boardH": 650,
-        "sheetCards": 6,
+        "sheetCards": 9,
         "navItems": 3,
         "navActive": 1,
-        "tabs": 3,
-        "pages": 3,
+        "tabs": 4,
+        "pages": 4,
         "backdropDisplay": "none"
       }
     },
@@ -866,11 +866,11 @@
         "supportCards": 3,
         "supportH": 427,
         "boardH": 650,
-        "sheetCards": 6,
+        "sheetCards": 9,
         "navItems": 3,
         "navActive": 1,
-        "tabs": 3,
-        "pages": 3,
+        "tabs": 4,
+        "pages": 4,
         "backdropDisplay": "none"
       }
     },
@@ -916,6 +916,7 @@
         "displays": [
           "none",
           "flex",
+          "none",
           "none"
         ],
         "active": 1,
@@ -989,6 +990,147 @@
       "extra": {
         "errs10": []
       }
+    },
+    {
+      "k": "主题色入口在 small top app bar",
+      "ok": true
+    },
+    {
+      "k": "直达「取色」分组",
+      "ok": true,
+      "extra": {
+        "displays": [
+          "none",
+          "none",
+          "none",
+          "flex"
+        ],
+        "tab": "设置分组 取色"
+      }
+    },
+    {
+      "k": "上传图片后识别分析主色",
+      "ok": true,
+      "extra": "240×240 · 有效采样 5184 像素 · 候选 5 色"
+    },
+    {
+      "k": "候选主题色可区分且 ≥2",
+      "ok": true,
+      "extra": {
+        "seeds": 5
+      }
+    },
+    {
+      "k": "色彩方案预览 9 个角色",
+      "ok": true,
+      "extra": [
+        "#FFB68C",
+        "#532200",
+        "#6F3812",
+        "#5C4131",
+        "#CCC991",
+        "#1A120D",
+        "#312823",
+        "#F0DFD7",
+        "#9F8D84"
+      ]
+    },
+    {
+      "k": "方案显示种子/变体/深浅",
+      "ok": true,
+      "extra": "种子 #E07B39 · 方案 柔和 · 深色（方案变体在「外观」分组切换）"
+    },
+    {
+      "k": "候选色可切换选中",
+      "ok": true,
+      "extra": {
+        "active": 1,
+        "hex": "rgb(42, 167, 160)"
+      }
+    },
+    {
+      "k": "应用方案重算动态取色",
+      "ok": true,
+      "extra": {
+        "from": "#F9BA72",
+        "to": "#81D5CE"
+      }
+    },
+    {
+      "k": "4 种色彩方案变体",
+      "ok": true
+    },
+    {
+      "k": "切换方案变体重算色板",
+      "ok": true,
+      "extra": {
+        "from": "#81D5CE",
+        "to": "#FBBA66"
+      }
+    },
+    {
+      "k": "系统色插件浏览器安全降级",
+      "ok": true,
+      "extra": {
+        "label": "浏览器 · 插件不可用",
+        "checked": "false"
+      }
+    },
+    {
+      "k": "读取系统色不抛错",
+      "ok": true,
+      "extra": {
+        "errs11": []
+      }
+    },
+    {
+      "k": "返回键穿透处理器已安装",
+      "ok": true,
+      "extra": {
+        "t": "function",
+        "before": 1,
+        "consumed": true
+      }
+    },
+    {
+      "k": "返回键先由 Web 层消费（收起底页）",
+      "ok": true,
+      "extra": {
+        "t": "function",
+        "before": 1,
+        "consumed": true
+      }
+    },
+    {
+      "k": "返回键穿透不自激循环",
+      "ok": true
+    },
+    {
+      "k": "线上站使用简洁矢量图标",
+      "ok": true,
+      "extra": {
+        "href": "./icon.svg",
+        "manifest": "./manifest.webmanifest",
+        "svgPaths": 2,
+        "svgGradient": false,
+        "icons": [
+          {
+            "src": "icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any maskable"
+          }
+        ]
+      }
+    },
+    {
+      "k": "主题色页零外链/失败/JS 错误",
+      "ok": true,
+      "extra": {
+        "ext11": [],
+        "fail11": [],
+        "errs11": []
+      }
     }
   ],
   "errors": [],
@@ -1003,8 +1145,9 @@
     "/data/workspace/r46/shots/sandtrix-r5-cards.png",
     "/data/workspace/r46/shots/sandtrix-r6-layout.png",
     "/data/workspace/r46/shots/sandtrix-r6-sheet.png",
-    "/data/workspace/r46/shots/sandtrix-r6-mobile.png"
+    "/data/workspace/r46/shots/sandtrix-r6-mobile.png",
+    "/data/workspace/r46/shots/sandtrix-r7-color-lab.png"
   ],
   "ok": true,
-  "checkedAt": "2026-12-12T11:37:57.664Z"
+  "checkedAt": "2026-12-12T12:00:44.743Z"
 }
