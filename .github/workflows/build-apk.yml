@@ -52,8 +52,10 @@ jobs:
           cd mobile/android && ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee ../../gradle-build.log
 
       - name: 失败诊断（日志进 annotations）
-        if: failure()
+        if: always()
         run: |
+          echo "::notice::BUILD SUCCESSFUL COUNT: $(grep -c 'BUILD SUCCESSFUL' gradle-build.log || true)"
+          echo "::notice::APK FILES: $(find mobile/android/app/build/outputs -name '*.apk' -type f 2>/dev/null | tr '\n' ' ')"
           if [ -f gradle-build.log ]; then grep -E "error:|FAILURE:|What went wrong|Caused by:|Execution failed|Could not" gradle-build.log | tail -n 25 | sed 's/^/::error::/' || true; fi
       - name: 构建日志产物
         if: always()
@@ -66,7 +68,12 @@ jobs:
           if-no-files-found: ignore
 
       - name: 命名产物
-        run: cp mobile/android/app/build/outputs/apk/debug/app-debug.apk "流沙方块-SandTrix-debug.apk"
+        run: |
+          APK=$(find mobile/android/app/build/outputs -name '*.apk' -type f | head -1)
+          echo "::notice::SELECTED APK: $APK"
+          test -n "$APK"
+          cp "$APK" "流沙方块-SandTrix-debug.apk"
+          ls -l "流沙方块-SandTrix-debug.apk"
 
       - uses: actions/upload-artifact@v4
         with:
