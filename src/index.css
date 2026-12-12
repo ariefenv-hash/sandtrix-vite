@@ -555,9 +555,11 @@ body { background: #10131c; }
  * 第 7 轮 · 主题色插件 / 图片取色 / 色彩方案配置 / 返回键穿透
  * 简洁矢量图标：线条少、单色填充、无渐变、无位图
  * ============================================================ */
-.stx-scheme-row { display: flex; gap: 8px; margin-top: 10px; }
+.stx-scheme-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .stx-scheme-btn {
-  flex: 1; height: 36px; border-radius: 12px;
+  /* 第 11 轮：4 方案 -> 10 方案，一行 4 列换行排布 */
+  flex: 1 1 calc(25% - 6px); min-width: 76px;
+  height: 36px; border-radius: 12px;
   background: var(--m3-surface-container-high); color: var(--m3-on-surface-variant);
   border: 1px solid var(--m3-outline-variant); font-size: 12px; font-weight: 650;
 }

@@ -37,7 +37,8 @@
  *  - withLStar 的 L* 计算与 HCT tone 在数学上同源（tone 即 L*），但通道映射路径不同
  *    （LAB a/b 保持、仅改 L），本实现按 Android ColorUtils 公式直译。
  */
-import { argbFromHex, hexFromArgb, TonalPalette, sanitizeDegreesDouble } from './dynamicColor';
+import { argbFromHex, hexFromArgb, TonalPalette, sanitizeDegreesDouble,
+         Hct, mcuTertiaryPaletteSource } from './dynamicColor';
 
 /* ---------- 风格 CoreSpec（ColorScheme.kt L158-195） ---------- */
 
@@ -88,7 +89,9 @@ function resolveHue(spec: HueSpec, sourceHue: number): number {
 type ChromaSpec =
   | { kind: 'constant'; chroma: number }
   | { kind: 'source' }
-  | { kind: 'maxOut' };
+  | { kind: 'maxOut' }
+  | { kind: 'scaled'; factor: number }
+  | { kind: 'halfOrMinus32' };
 
 const CHROMA_MAX_OUT = 130.0; // ChromaMaxOut：故意超出，由 HCT→sRGB 色域映射自然截顶
 
@@ -97,6 +100,9 @@ function resolveChroma(spec: ChromaSpec, sourceChroma: number): number {
     case 'constant': return spec.chroma;
     case 'source': return sourceChroma;
     case 'maxOut': return CHROMA_MAX_OUT;
+    case 'scaled': return spec.factor * sourceChroma;
+    // ColorSpec2021.java L1318-1321：max(c - 32, c * 0.5)
+    case 'halfOrMinus32': return Math.max(sourceChroma - 32.0, sourceChroma * 0.5);
   }
 }
 
@@ -110,10 +116,14 @@ export interface MonetStyleSpec {
   a1: AccentSpec;
   a2: AccentSpec;
   a3: AccentSpec;
+  /** CONTENT / FIDELITY 的 a3 由 TemperatureCache 求出，不走静态 hue/chroma spec。 */
+  tertiary?: 'fidelity' | 'content';
 }
 
-/** ColorProvider.kt L71-74 styleList 顺序（壁纸取色每颗种子出 4 个选项） */
-export type ThemeStyleName = 'tonal_spot' | 'spritz' | 'vibrant' | 'expressive';
+/** ColorProvider.kt L71-74 styleList 前 4 项 + MCU 全量变体 6 项（第 11 轮（sandtrix-vite）/ 实验田第 43 轮（两仓同源）） */
+export type ThemeStyleName =
+  | 'tonal_spot' | 'spritz' | 'vibrant' | 'expressive'
+  | 'monochromatic' | 'rainbow' | 'fidelity' | 'content' | 'fruit_salad' | 'cmf';
 
 export const THEME_STYLE_SPECS: Record<ThemeStyleName, MonetStyleSpec> = {
   tonal_spot: {
@@ -139,6 +149,52 @@ export const THEME_STYLE_SPECS: Record<ThemeStyleName, MonetStyleSpec> = {
     a1: { hue: { kind: 'add', degrees: 240.0 }, chroma: { kind: 'constant', chroma: 40.0 } },
     a2: { hue: { kind: 'table', rotations: HUE_EXPRESSIVE_SECONDARY }, chroma: { kind: 'constant', chroma: 24.0 } },
     a3: { hue: { kind: 'table', rotations: HUE_EXPRESSIVE_TERTIARY }, chroma: { kind: 'constant', chroma: 32.0 } },
+  },
+  /* ---- 第 11 轮（sandtrix-vite）/ 实验田第 43 轮（两仓同源）：MCU 全量变体（非 ThemePicker styleList 四选项） ----
+   * 依据 material-color-utilities @ e7dd2e6（Apache-2.0）
+   *   java/dynamiccolor/ColorSpec2021.java L1283-1399（a1/a2/a3 的 Variant 分支）
+   *   java/scheme/SchemeCmf.java L61-90（CMF 单源 palette）
+   *   typescript/scheme/scheme_*.ts 同名构造器
+   * 只用于「配色方案圆形预览」的 a1/a2/a3 三色；n1/n2 与 2026 角色 tone 见
+   * dynamicColor.ts 对应分支。原 4 项基线数值一字未动。
+   */
+  monochromatic: {
+    // SchemeMonochrome：a1/a2/a3 全 (h, 0)
+    a1: { hue: { kind: 'source' }, chroma: { kind: 'constant', chroma: 0.0 } },
+    a2: { hue: { kind: 'source' }, chroma: { kind: 'constant', chroma: 0.0 } },
+    a3: { hue: { kind: 'source' }, chroma: { kind: 'constant', chroma: 0.0 } },
+  },
+  rainbow: {
+    // SchemeRainbow：a1 48 / a2 16 / a3 (h+60, 24)
+    a1: { hue: { kind: 'source' }, chroma: { kind: 'constant', chroma: 48.0 } },
+    a2: { hue: { kind: 'source' }, chroma: { kind: 'constant', chroma: 16.0 } },
+    a3: { hue: { kind: 'add', degrees: 60.0 }, chroma: { kind: 'constant', chroma: 24.0 } },
+  },
+  fruit_salad: {
+    // SchemeFruitSalad：a1/a2 (h-50, 48/36) / a3 (h, 36)
+    a1: { hue: { kind: 'subtract', degrees: 50.0 }, chroma: { kind: 'constant', chroma: 48.0 } },
+    a2: { hue: { kind: 'subtract', degrees: 50.0 }, chroma: { kind: 'constant', chroma: 36.0 } },
+    a3: { hue: { kind: 'source' }, chroma: { kind: 'constant', chroma: 36.0 } },
+  },
+  fidelity: {
+    // SchemeFidelity：a1 (h,c) / a2 (h,max(c-32,c*0.5)) / a3 = 补色经 dislike 修正
+    a1: { hue: { kind: 'source' }, chroma: { kind: 'source' } },
+    a2: { hue: { kind: 'source' }, chroma: { kind: 'halfOrMinus32' } },
+    a3: { hue: { kind: 'source' }, chroma: { kind: 'source' } },
+    tertiary: 'fidelity',
+  },
+  content: {
+    // SchemeContent：a1 (h,c) / a2 同 Fidelity / a3 = 邻色(3,6)[2] 经 dislike 修正
+    a1: { hue: { kind: 'source' }, chroma: { kind: 'source' } },
+    a2: { hue: { kind: 'source' }, chroma: { kind: 'halfOrMinus32' } },
+    a3: { hue: { kind: 'source' }, chroma: { kind: 'source' } },
+    tertiary: 'content',
+  },
+  cmf: {
+    // SchemeCmf（SPEC_2026 单源 L85-87）：a1 (h,c) / a2 (h,c*0.5) / a3 (h,c*0.75)
+    a1: { hue: { kind: 'source' }, chroma: { kind: 'source' } },
+    a2: { hue: { kind: 'source' }, chroma: { kind: 'scaled', factor: 0.5 } },
+    a3: { hue: { kind: 'source' }, chroma: { kind: 'scaled', factor: 0.75 } },
   },
 };
 
@@ -241,10 +297,16 @@ export function buildSchemePreviewColors(
     resolveHue(spec.a2.hue, hct.hue),
     resolveChroma(spec.a2.chroma, hct.chroma),
   );
-  const a3 = TonalPalette.fromHueAndChroma(
-    resolveHue(spec.a3.hue, hct.hue),
-    resolveChroma(spec.a3.chroma, hct.chroma),
-  );
+  const a3 = spec.tertiary
+    ? (() => {
+        // ColorSpec2021.java L1357-1385：TemperatureCache + DislikeAnalyzer
+        const t3 = mcuTertiaryPaletteSource(Hct.fromInt(source), spec.tertiary!);
+        return TonalPalette.fromHueAndChroma(t3.hue, t3.chroma);
+      })()
+    : TonalPalette.fromHueAndChroma(
+        resolveHue(spec.a3.hue, hct.hue),
+        resolveChroma(spec.a3.chroma, hct.chroma),
+      );
 
   const accent1 = a1.tone(darkTheme ? shadeToTone(200) : shadeToTone(600)); // s200→80 / s600→40
   const accent2s500 = a2.tone(shadeToTone(500)); // s500→tone 50
@@ -266,4 +328,11 @@ export const THEME_STYLE_LABELS: Record<ThemeStyleName, string> = {
   spritz: '主要中性主题',
   vibrant: '主要鲜艳主题',
   expressive: '主要炫彩主题',
+  // 以下 6 项为本仓拓展标签（MCU 变体名），非 ThemePicker 中文字符串。
+  monochromatic: '拓展·单色',
+  rainbow: '拓展·彩虹',
+  fidelity: '拓展·保真',
+  content: '拓展·内容',
+  fruit_salad: '拓展·果盘',
+  cmf: '拓展·CMF',
 };

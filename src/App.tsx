@@ -8,7 +8,7 @@ import { Grid } from './game/grid.js';
 import { FX } from './game/particles.js';
 import { AudioFX } from './game/audio.js';
 
-/* M3 Expressive / AOSP17 drop-in（md3e-try 第 42 轮终态，44 文件原样复制） */
+/* M3 Expressive / AOSP17 drop-in（md3e-try 第 42 轮终态 44 文件 · 第 11 轮与实验田同步拓展 10 变体） */
 import { buildM3Theme, hexToRgb01, type M3ThemeTokens, type ThemeVariant } from './drop-in/aosp/dynamicColor';
 import { probeSystemColors, rolesToCssVars, type SystemColors } from './theme/materialYou';
 import { analyzeImage, deriveScheme, SCHEME_VARIANTS, SCHEME_ROLES, type ImageAnalysis } from './theme/imagePalette';
@@ -1452,7 +1452,7 @@ export default function App() {
                   inactiveTrackHex={theme.surfaceContainerHighest} outlineHex={theme.outline}
                 />
               </div>
-              <p className="stx-card-note stx-card-note-tight">色彩方案（HCT 变体），切换后整套 tonal palette 实时重算：</p>
+              <p className="stx-card-note stx-card-note-tight">色彩方案（10 种 HCT 变体 · 前 4 项 A17 原生，后 6 项 MCU 全量拓展），切换后整套 tonal palette 实时重算：</p>
               <div className="stx-scheme-row">
                 {SCHEME_VARIANTS.map(v => (
                   <AospRippleSurface key={v.id}
@@ -1466,7 +1466,7 @@ export default function App() {
             </div>
                 <footer className="stx-foot stx-foot-in-sheet">
                   <p>同色沙粒横贯左右墙才整带消散 · 落地摊成 45° 平滑斜堆 · 连锁有倍率</p>
-                  <p className="stx-foot-meta">Vite + React · M3 Expressive / AOSP17 drop-in（44 文件原样复制，未改动源仓） ·
+                  <p className="stx-foot-meta">Vite + React · M3 Expressive / AOSP17 drop-in（44 文件自包含 · 第 11 轮拓展 10 变体，与实验田同源） ·
                     模式 / Bot / 三块预览 / 本地榜 / 分享码 / 45° 休止角物理 · <a href="sandtrix-source.zip" download>源码包</a> ·
                     <a href="./downloads/sandtrix-debug.apk" download>Android APK</a></p>
                 </footer>
@@ -1559,7 +1559,7 @@ export default function App() {
             <ul className="stx-about-list">
               <li><b>来源</b>：流沙方块 SandTrix（纯原生 HTML/CSS/JS，零依赖）去多余 .txt 后解压。</li>
               <li><b>构建</b>：迁移到 Vite 8 + React 19 + TS，7 个经典脚本引擎转 ESM，<b>第 1 轮游戏逻辑零改动</b>（第 2 / 3 轮的改动见下）；原版 11 文件留档 <code>legacy/</code>。</li>
-              <li><b>组件</b>：整目录复制 <code>md3e-try/drop-in</code> 第 42 轮终态 44 文件（含零依赖自检），<b>未改动 md3e 仓</b>。</li>
+              <li><b>组件</b>：整目录复制 <code>md3e-try/drop-in</code> 第 42 轮终态 44 文件（含零依赖自检）；第 11 轮配色方案拓展在两仓同步落地，包内文件数不变。</li>
               <li><b>UI 重制</b>：HUD / 弹层 / 控制台 / 触屏全部 React 化；涟漪、滑块、开关、加载指示器、动态取色、图标均来自 drop-in。</li>
               <li><b>玩法修正（第 2 轮）</b>：原版「触底同色簇即消」在流沙场里等价于落地即消；
                 现改为 Sandtrix / Setris 正统规则——同色沙粒<b>从左墙连到右墙</b>（可斜角、可起伏）才整带消散。

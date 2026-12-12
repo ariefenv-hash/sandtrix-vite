@@ -8,11 +8,21 @@
 /**
  * DynamicScheme 风格变体。
  * 第 25 轮由 'tonal_spot' | 'expressive' 扩展为 ColorProvider.kt styleList 全集
- * （TONAL_SPOT / SPRITZ / VIBRANT / EXPRESSIVE），与配色方案圆形预览四风格对齐。
+ * （TONAL_SPOT / SPRITZ / VIBRANT / EXPRESSIVE），与配色方案圆形预览四风格对齐；
+ * 第 11/43 轮再叠加 6 个 MCU 全量变体（见下方说明）。
  * CoreSpec 取值 = packages/SystemUI/monet/src/com/android/systemui/monet/ColorScheme.kt
  * （aosp-mirror android-13.0.0_r1，L136-186 Style enum，联网逐字核对）。
+ *
+ * 第 11 轮（sandtrix-vite）/ 实验田第 43 轮（两仓同源）：新增 6 个 MCU 全量变体
+ * （MONOCHROME / RAINBOW / FIDELITY / CONTENT / FRUIT_SALAD / CMF），
+ * 逐值依据 material-color-utilities @ e7dd2e6 的 ColorSpec2021.java 与
+ * SchemeCmf.java（Apache-2.0）。这 6 个不是 ThemePicker 的四选项，而是 MCU
+ * 生成器全量变体；Web 端无 Android overlay 权限门禁，纯计算即可使用。
+ * 原 4 种基线数值一字未动，两类真源并列、口径差异在分支注释中标注。
  */
-export type ThemeVariant = 'tonal_spot' | 'spritz' | 'vibrant' | 'expressive';
+export type ThemeVariant =
+  | 'tonal_spot' | 'spritz' | 'vibrant' | 'expressive'
+  | 'monochromatic' | 'rainbow' | 'fidelity' | 'content' | 'fruit_salad' | 'cmf';
 
 export interface M3ThemeTokens {
   seedHex: string;
@@ -744,7 +754,199 @@ function foregroundToneForContrast(bgTone: number, ratio: number): number {
   return darkerRatio >= ratio || darkerRatio >= lighterRatio ? darkerSafe : lighterSafe;
 }
 
-// ===== DynamicScheme: SchemeTonalSpot & SchemeExpressive =====
+// ===== MCU TemperatureCache / DislikeAnalyzer（拓展变体 FIDELITY / CONTENT 的第三色真源） =====
+/*
+ * 依据：material-color-utilities @ e7dd2e6（Apache-2.0）
+ *   typescript/temperature/temperature_cache.ts  L28-268
+ *   typescript/dislike/dislike_analyzer.ts       L34-70
+ *   java/dynamiccolor/ColorSpec2021.java        L1357-1385（CONTENT / FIDELITY tertiary 分支）
+ * 本段为逐值重写，复用本文件既有 Hct / Cam16 / labFromArgb / sanitizeDegrees*，
+ * 不引入 GPL 代码、不新增 drop-in 文件。
+ *
+ * rawTemperature：Ou/Woodcock/Wright 冷暖模型，
+ *   temp = -0.5 + 0.02 * C_lab^1.07 * cos((h_lab - 50)°)。
+ * complement / analogous 按"冷暖百分位"在 360 个等 chroma/tone 的 HCT 上取点，
+ * 再经 DislikeAnalyzer 修正暗黄绿（hue 90-111、chroma>16、tone<65 → tone 70）。
+ */
+class McuTemperatureCache {
+  private hctsByHueCache: Hct[] = [];
+  private tempsByHctCache = new Map<Hct, number>();
+  private hctsByTempCache: Hct[] = [];
+  private inputRelativeTemperatureCache = -1.0;
+  private complementCache: Hct | null = null;
+
+  constructor(private readonly input: Hct) {}
+
+  get hctsByHue(): Hct[] {
+    if (this.hctsByHueCache.length === 0) {
+      const hcts: Hct[] = [];
+      for (let hue = 0.0; hue <= 360.0; hue += 1.0) {
+        hcts.push(Hct.from(hue, this.input.chroma, this.input.tone));
+      }
+      this.hctsByHueCache = hcts;
+    }
+    return this.hctsByHueCache;
+  }
+
+  get tempsByHct(): Map<Hct, number> {
+    if (this.tempsByHctCache.size === 0) {
+      const all = this.hctsByHue.concat([this.input]);
+      for (const e of all) this.tempsByHctCache.set(e, McuTemperatureCache.rawTemperature(e));
+    }
+    return this.tempsByHctCache;
+  }
+
+  get hctsByTemp(): Hct[] {
+    if (this.hctsByTempCache.length === 0) {
+      const hcts = this.hctsByHue.concat([this.input]);
+      const temps = this.tempsByHct;
+      hcts.sort((a, b) => temps.get(a)! - temps.get(b)!);
+      this.hctsByTempCache = hcts;
+    }
+    return this.hctsByTempCache;
+  }
+
+  static isBetween(angle: number, a: number, b: number): boolean {
+    return a < b ? a <= angle && angle <= b : a <= angle || angle <= b;
+  }
+
+  static rawTemperature(color: Hct): number {
+    const lab = labFromArgb(color.toInt());
+    const hue = sanitizeDegreesDouble((Math.atan2(lab[2], lab[1]) * 180.0) / Math.PI);
+    const chroma = Math.sqrt(lab[1] * lab[1] + lab[2] * lab[2]);
+    return (
+      -0.5 +
+      0.02 *
+        Math.pow(chroma, 1.07) *
+        Math.cos((sanitizeDegreesDouble(hue - 50.0) * Math.PI) / 180.0)
+    );
+  }
+
+  relativeTemperature(hct: Hct): number {
+    const temps = this.tempsByHct;
+    const range = temps.get(this.hctsByTemp[this.hctsByTemp.length - 1])! - temps.get(this.hctsByTemp[0])!;
+    const diff = temps.get(hct)! - temps.get(this.hctsByTemp[0])!;
+    return range === 0.0 ? 0.5 : diff / range;
+  }
+
+  get inputRelativeTemperature(): number {
+    if (this.inputRelativeTemperatureCache < 0.0) {
+      this.inputRelativeTemperatureCache = this.relativeTemperature(this.input);
+    }
+    return this.inputRelativeTemperatureCache;
+  }
+
+  get complement(): Hct {
+    if (this.complementCache != null) return this.complementCache;
+    const temps = this.tempsByHct;
+    const coldest = this.hctsByTemp[0];
+    const warmest = this.hctsByTemp[this.hctsByTemp.length - 1];
+    const coldestTemp = temps.get(coldest)!;
+    const warmestTemp = temps.get(warmest)!;
+    const range = warmestTemp - coldestTemp;
+    const coldestToWarmest = McuTemperatureCache.isBetween(
+      this.input.hue, coldest.hue, warmest.hue,
+    );
+    const startHue = coldestToWarmest ? warmest.hue : coldest.hue;
+    const endHue = coldestToWarmest ? coldest.hue : warmest.hue;
+    let smallestError = 1000.0;
+    let answer = this.hctsByHue[Math.round(this.input.hue)];
+    const complementRelativeTemp = 1.0 - this.inputRelativeTemperature;
+    for (let hueAddend = 0.0; hueAddend <= 360.0; hueAddend += 1.0) {
+      const hue = sanitizeDegreesDouble(startHue + hueAddend);
+      if (!McuTemperatureCache.isBetween(hue, startHue, endHue)) continue;
+      const possibleAnswer = this.hctsByHue[Math.round(hue)];
+      const relativeTemp = (temps.get(possibleAnswer)! - coldestTemp) / range;
+      const error = Math.abs(complementRelativeTemp - relativeTemp);
+      if (error < smallestError) {
+        smallestError = error;
+        answer = possibleAnswer;
+      }
+    }
+    this.complementCache = answer;
+    return answer;
+  }
+
+  analogous(count = 5, divisions = 12): Hct[] {
+    const startHue = Math.round(this.input.hue);
+    const startHct = this.hctsByHue[startHue];
+    let lastTemp = this.relativeTemperature(startHct);
+    const allColors = [startHct];
+    let absoluteTotalTempDelta = 0.0;
+    for (let i = 0; i < 360; i++) {
+      const hct = this.hctsByHue[sanitizeDegreesInt(startHue + i)];
+      const temp = this.relativeTemperature(hct);
+      absoluteTotalTempDelta += Math.abs(temp - lastTemp);
+      lastTemp = temp;
+    }
+    let hueAddend = 1;
+    const tempStep = absoluteTotalTempDelta / divisions;
+    let totalTempDelta = 0.0;
+    lastTemp = this.relativeTemperature(startHct);
+    while (allColors.length < divisions) {
+      const hct = this.hctsByHue[sanitizeDegreesInt(startHue + hueAddend)];
+      const temp = this.relativeTemperature(hct);
+      totalTempDelta += Math.abs(temp - lastTemp);
+      let indexSatisfied = totalTempDelta >= allColors.length * tempStep;
+      let indexAddend = 1;
+      while (indexSatisfied && allColors.length < divisions) {
+        allColors.push(hct);
+        indexSatisfied = totalTempDelta >= (allColors.length + indexAddend) * tempStep;
+        indexAddend++;
+      }
+      lastTemp = temp;
+      hueAddend++;
+      if (hueAddend > 360) {
+        while (allColors.length < divisions) allColors.push(hct);
+        break;
+      }
+    }
+    const answers = [this.input];
+    const increaseHueCount = Math.floor((count - 1) / 2.0);
+    for (let i = 1; i < increaseHueCount + 1; i++) {
+      let index = -i;
+      while (index < 0) index = allColors.length + index;
+      if (index >= allColors.length) index = index % allColors.length;
+      answers.splice(0, 0, allColors[index]);
+    }
+    const decreaseHueCount = count - increaseHueCount - 1;
+    for (let i = 1; i < decreaseHueCount + 1; i++) {
+      let index = i;
+      while (index < 0) index = allColors.length + index;
+      if (index >= allColors.length) index = index % allColors.length;
+      answers.push(allColors[index]);
+    }
+    return answers;
+  }
+}
+
+const McuDislikeAnalyzer = {
+  isDisliked(hct: Hct): boolean {
+    return (
+      Math.round(hct.hue) >= 90.0 &&
+      Math.round(hct.hue) <= 111.0 &&
+      Math.round(hct.chroma) > 16.0 &&
+      Math.round(hct.tone) < 65.0
+    );
+  },
+  fixIfDisliked(hct: Hct): Hct {
+    return McuDislikeAnalyzer.isDisliked(hct) ? Hct.from(hct.hue, hct.chroma, 70.0) : hct;
+  },
+};
+
+/** CONTENT / FIDELITY 的第三色板真源（ColorSpec2021.java L1357-1385）。 */
+export function mcuTertiaryPaletteSource(
+  sourceHct: Hct,
+  variant: 'fidelity' | 'content',
+): { hue: number; chroma: number } {
+  const cache = new McuTemperatureCache(sourceHct);
+  const hct = McuDislikeAnalyzer.fixIfDisliked(
+    variant === 'fidelity' ? cache.complement : cache.analogous(3, 6)[2],
+  );
+  return { hue: hct.hue, chroma: hct.chroma };
+}
+
+// ===== DynamicScheme: MCU Scheme* 变体色板 =====
 
 const EXPRESSIVE_HUES = [0, 21, 51, 121, 151, 191, 271, 321, 360];
 const EXPRESSIVE_SEC_ROT = [45, 95, 45, 20, 45, 90, 45, 45, 45];
@@ -841,6 +1043,76 @@ function buildSchemePalettes(
       ),
       neutralPalette: TonalPalette.fromHueAndChroma(sourceHct.hue, 10.0),
       neutralVariantPalette: TonalPalette.fromHueAndChroma(sourceHct.hue, 12.0),
+    };
+  }
+  /* ---- 拓展变体：MCU 全量 Scheme*（第 11 轮（sandtrix-vite）/ 实验田第 43 轮（两仓同源），逐值依据见块首注释） ----
+   * 依据 material-color-utilities @ e7dd2e6（Apache-2.0）
+   *   java/dynamiccolor/ColorSpec2021.java L1283-1466（5 个 palette 的 Variant 分支）
+   *   java/scheme/SchemeCmf.java          L54-90（CMF / SPEC_2026 自定义 palette）
+   *   typescript/scheme/scheme_*.ts（同名构造器一一对应）
+   * 与上方 4 种 A13 ColorScheme.kt CoreSpec 基线并列，互不覆盖：
+   *   VIBRANT 的 a1 在 A13 基线为 MaxOut(130)，在 MCU 2021 spec 为 200；
+   *   此处不动基线，新变体各自按 MCU 真源取值，口径差异已如实标注。
+   */
+  if (variant === 'monochromatic') {
+    // SchemeMonochrome / ColorSpec2021 L1295, L1325, L1368, L1405, L1435：全 chroma 0
+    const zeroPalette = TonalPalette.fromHueAndChroma(sourceHct.hue, 0.0);
+    return {
+      primaryPalette: zeroPalette, secondaryPalette: zeroPalette,
+      tertiaryPalette: zeroPalette, neutralPalette: zeroPalette,
+      neutralVariantPalette: zeroPalette,
+    };
+  }
+  if (variant === 'rainbow') {
+    // SchemeRainbow：a1 48 / a2 16 / a3 +60° 24 / n1 0 / n2 0
+    return {
+      primaryPalette: TonalPalette.fromHueAndChroma(sourceHct.hue, 48.0),
+      secondaryPalette: TonalPalette.fromHueAndChroma(sourceHct.hue, 16.0),
+      tertiaryPalette: TonalPalette.fromHueAndChroma(
+        sanitizeDegreesDouble(sourceHct.hue + 60.0), 24.0),
+      neutralPalette: TonalPalette.fromHueAndChroma(sourceHct.hue, 0.0),
+      neutralVariantPalette: TonalPalette.fromHueAndChroma(sourceHct.hue, 0.0),
+    };
+  }
+  if (variant === 'fruit_salad') {
+    // SchemeFruitSalad：a1 (h-50,48) / a2 (h-50,36) / a3 (h,36) / n1 10 / n2 16
+    const shifted = sanitizeDegreesDouble(sourceHct.hue - 50.0);
+    return {
+      primaryPalette: TonalPalette.fromHueAndChroma(shifted, 48.0),
+      secondaryPalette: TonalPalette.fromHueAndChroma(shifted, 36.0),
+      tertiaryPalette: TonalPalette.fromHueAndChroma(sourceHct.hue, 36.0),
+      neutralPalette: TonalPalette.fromHueAndChroma(sourceHct.hue, 10.0),
+      neutralVariantPalette: TonalPalette.fromHueAndChroma(sourceHct.hue, 16.0),
+    };
+  }
+  if (variant === 'fidelity' || variant === 'content') {
+    // SchemeFidelity / SchemeContent：
+    //   a1 (h,c) / a2 (h, max(c-32, c*0.5))
+    //   a3 = TemperatureCache 补色(3,6) 邻色 → DislikeAnalyzer 修正
+    //   n1 (h,c/8) / n2 (h,c/8+4)
+    const c = sourceHct.chroma;
+    const t3 = mcuTertiaryPaletteSource(sourceHct, variant);
+    return {
+      primaryPalette: TonalPalette.fromHueAndChroma(sourceHct.hue, c),
+      secondaryPalette: TonalPalette.fromHueAndChroma(
+        sourceHct.hue, Math.max(c - 32.0, c * 0.5)),
+      tertiaryPalette: TonalPalette.fromHueAndChroma(t3.hue, t3.chroma),
+      neutralPalette: TonalPalette.fromHueAndChroma(sourceHct.hue, c / 8.0),
+      neutralVariantPalette: TonalPalette.fromHueAndChroma(sourceHct.hue, c / 8.0 + 4.0),
+    };
+  }
+  if (variant === 'cmf') {
+    // SchemeCmf.java L61-90（强制 SPEC_2026，单源分支 L85-87）：
+    //   a1 (h,c) / a2 (h,c*0.5) / a3 (h,c*0.75) / n1,n2 (h,c*0.2)
+    // 注意：本仓 buildM3Theme 的角色 tone 表仍是 2021 口径，未接 ColorSpec2026
+    // 的动态角色映射；此处只移植 palette 定义，属明确的范围裁剪。
+    const c = sourceHct.chroma;
+    return {
+      primaryPalette: TonalPalette.fromHueAndChroma(sourceHct.hue, c),
+      secondaryPalette: TonalPalette.fromHueAndChroma(sourceHct.hue, c * 0.5),
+      tertiaryPalette: TonalPalette.fromHueAndChroma(sourceHct.hue, c * 0.75),
+      neutralPalette: TonalPalette.fromHueAndChroma(sourceHct.hue, c * 0.2),
+      neutralVariantPalette: TonalPalette.fromHueAndChroma(sourceHct.hue, c * 0.2),
     };
   }
   // SchemeTonalSpot (Android 12-17 standard default)

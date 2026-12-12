@@ -13,11 +13,22 @@ export type ImageAnalysis = {
   sampled: number; palette: string[];
 };
 
+/* 第 11 轮：由 A17 ThemePicker styleList 四选项，拓展为 MCU 全量 10 变体。
+ * 前 4 项 = A13 ColorScheme.kt CoreSpec 基线（原值未动）；
+ * 后 6 项 = material-color-utilities @ e7dd2e6 ColorSpec2021.java / SchemeCmf.java
+ * 逐值移植，见 drop-in/aosp/dynamicColor.ts「MCU Scheme* 变体色板」段。
+ * Web 端无 Android overlay 权限门禁，10 种都是纯计算，可自由切换。 */
 export const SCHEME_VARIANTS: { id: ThemeVariant; name: string; hint: string }[] = [
-  { id: 'tonal_spot', name: '柔和', hint: '系统默认 · 低彩度中性面' },
-  { id: 'vibrant',    name: '鲜活', hint: '主色高彩度 · 高频强调' },
-  { id: 'expressive', name: '表现', hint: '色相旋转 · 大胆撞色' },
-  { id: 'spritz',     name: '清冽', hint: '低彩度 · 冷静灰调' },
+  { id: 'tonal_spot',    name: '柔和', hint: '系统默认 · 低彩度中性面' },
+  { id: 'vibrant',       name: '鲜活', hint: '主色高彩度 · 高频强调' },
+  { id: 'expressive',    name: '表现', hint: '色相旋转 · 大胆撞色' },
+  { id: 'spritz',        name: '清冽', hint: '低彩度 · 冷静灰调' },
+  { id: 'monochromatic', name: '单色', hint: 'MCU 全量 · 零彩度灰阶' },
+  { id: 'rainbow',       name: '彩虹', hint: 'MCU 全量 · 高彩度主色' },
+  { id: 'fidelity',      name: '保真', hint: 'MCU 全量 · 补色第三色' },
+  { id: 'content',       name: '内容', hint: 'MCU 全量 · 邻色第三色' },
+  { id: 'fruit_salad',   name: '果盘', hint: 'MCU 全量 · 色相 -50°' },
+  { id: 'cmf',           name: 'CMF',  hint: 'MCU 2026 · 单源比例色板' },
 ];
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));

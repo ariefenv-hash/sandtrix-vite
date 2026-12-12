@@ -56,7 +56,8 @@ for (const f of ENGINES) {
 }
 facts.engineImports = importCount;
 
-// ③ drop-in 44 文件（md3e-try 第 42 轮终态），零改动
+// ③ drop-in 44 文件（md3e-try 第 42 轮终态）
+//    第 11 轮 / 实验田第 43 轮：两仓同步拓展 10 变体，包内文件数仍为 44
 const DI = join(ROOT, 'src/drop-in');
 const diFiles = existsSync(DI) ? walk(DI) : [];
 facts.dropInFiles = diFiles.length;
@@ -289,6 +290,36 @@ for (const k of ['bgm: boolean', 'bgm: true', 'bgmRef', 'syncBgm', 'withBasePath
 ok(!/https?:\/\/[^'"]*\.(mp3|ogg|wav)/.test(app9), 'R9 出现外链音频');
 ok(readFileSync(join(ROOT, 'src/game/grid.js'), 'utf8').includes('cl\.maxC >= COLS - 1'),
    'R9 回潮：横贯判定被改动');
+
+// ⑧ 第 11 轮（实验田第 43 轮）：配色方案由 4 拓展为 10（MCU 全量变体）
+const dyc = readFileSync(join(DI, 'aosp/dynamicColor.ts'), 'utf8');
+const msp = readFileSync(join(DI, 'aosp/monetStyleSpec.ts'), 'utf8');
+const ipa = readFileSync(join(ROOT, 'src/theme/imagePalette.ts'), 'utf8');
+const V10 = ['tonal_spot', 'spritz', 'vibrant', 'expressive',
+             'monochromatic', 'rainbow', 'fidelity', 'content', 'fruit_salad', 'cmf'];
+for (const v of V10) {
+  ok(dyc.includes(`'${v}'`), 'dynamicColor.ts 缺 ThemeVariant ' + v);
+  ok(msp.includes(v + ':'), 'monetStyleSpec.ts 缺 THEME_STYLE_SPECS ' + v);
+  ok(ipa.includes(`id: '${v}'`), 'imagePalette.ts 缺 SCHEME_VARIANTS ' + v);
+}
+for (const k of ['McuTemperatureCache', 'McuDislikeAnalyzer', 'mcuTertiaryPaletteSource',
+                 'ColorSpec2021.java', 'SchemeCmf.java', 'SPEC_2026', 'halfOrMinus32',
+                 '第 11 轮（sandtrix-vite）']) {
+  ok(dyc.includes(k) || msp.includes(k), '真源锚点缺失 ' + k);
+}
+ok(readFileSync(join(ROOT, 'src/index.css'), 'utf8').includes('.stx-scheme-row { display: flex; flex-wrap: wrap;'),
+   'R11 方案行未支持换行（10 项会溢出）');
+ok(readFileSync(join(ROOT, 'src/App.tsx'), 'utf8').includes('10 种 HCT 变体'),
+   'R11 App.tsx 未标注 10 变体');
+ok(dyc.includes('VIBRANT_CHROMA_MAX_OUT = 130.0'), 'R11 回潮：A13 四风格基线被改动');
+// 若实验田检出在盘上（本会话的持久盘），校验两份真源逐位同源
+const EXP = '/data/user_persistent_data/md3e-try-work/drop-in/aosp';
+if (existsSync(EXP)) {
+  const sha = (f) => createHash('sha256').update(readFileSync(f, 'utf8')).digest('hex');
+  for (const f of ['dynamicColor.ts', 'monetStyleSpec.ts']) {
+    ok(sha(join(DI, 'aosp', f)) === sha(join(EXP, f)), 'R11 两仓真源漂移 ' + f);
+  }
+}
 
 // ⑥ App.tsx 确实消费了 drop-in 组件
 const app = readFileSync(join(ROOT, 'src/App.tsx'), 'utf8');
