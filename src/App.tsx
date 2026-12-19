@@ -18,7 +18,7 @@ import { withBasePath } from './drop-in/lib/publicPath';
 import { AospRippleSurface } from './drop-in/components/AospRippleSurface';
 import { AospExpressiveSlider } from './drop-in/components/AospExpressiveSlider';
 import { AospExpressiveSwitch } from './drop-in/components/AospExpressiveSwitch';
-import {
+import { Menu,
   Play, Pause, RefreshCw, Volume2, Sliders, Sun, Moon, Palette,
   RotateCcw, Keyboard, ChevronLeft, ChevronRight, Bolt, Star, X, Check,
   Archive, Hand, Shield, Heart, Clock, SkipForward, Shuffle, Copy, Share2, FileText,
@@ -41,6 +41,8 @@ type Prefs = {
   dark: boolean; seed: string; difficulty: string;
   useBag: boolean; reducedMotion: boolean; showTouch: boolean;
   mode: string; palette: string; previewCount: number; variant: string; bgm: boolean;
+  /* R12：紧凑首屏（B 候选 1/3 的应用层开关，默认关，不改 R6 布局） */
+  compact: boolean;
 };
 
 const DIFFICULTIES = [
@@ -125,6 +127,7 @@ const DEFAULT_PREFS: Prefs = {
   dark: true, seed: SEEDS[0].hex, difficulty: 'standard',
   useBag: true, reducedMotion: false, showTouch: false,
   mode: 'endless', palette: 'normal', previewCount: 1, variant: 'tonal_spot', bgm: true,
+  compact: false,
 };
 
 function loadPrefs(): Prefs {
@@ -311,6 +314,8 @@ export default function App() {
   const [seed, setSeed] = useState(INITIAL_PREFS.seed);
   const [about, setAbout] = useState(false);
   const [showTouch, setShowTouch] = useState(INITIAL_PREFS.showTouch);
+  /* R12：紧凑首屏开关（收掉非局内必要的常驻层） */
+  const [compact, setCompact] = useState(INITIAL_PREFS.compact);
   const [difficulty, setDifficulty] = useState(INITIAL_PREFS.difficulty);
   const [useBag, setUseBag] = useState(INITIAL_PREFS.useBag);
   const [reducedMotion, setReducedMotion] = useState(INITIAL_PREFS.reducedMotion);
@@ -847,8 +852,8 @@ export default function App() {
   /* ---------------- 偏好持久化（不含判定参数，每局从默认开始） ---------------- */
   useEffect(() => {
     savePrefs({ dark, seed, difficulty, useBag, reducedMotion, showTouch,
-      mode, palette, previewCount, variant, bgm: bgmOn });
-  }, [dark, seed, difficulty, useBag, reducedMotion, showTouch, mode, palette, previewCount, variant, bgmOn]);
+      mode, palette, previewCount, variant, bgm: bgmOn, compact });
+  }, [dark, seed, difficulty, useBag, reducedMotion, showTouch, mode, palette, previewCount, variant, bgmOn, compact]);
 
   /* ---------------- 切到后台自动暂停 ---------------- */
   useEffect(() => {
@@ -958,7 +963,8 @@ export default function App() {
   return (
     <div className="stx-root" style={themeStyle}
       data-theme={dark ? 'dark' : 'light'}
-      data-reduced={reducedMotion ? 'true' : 'false'}>
+      data-reduced={reducedMotion ? 'true' : 'false'}
+      data-compact={compact ? 'true' : 'false'}>
       {/* 第 9 轮：36.57s 无缝循环 BGM，ogg 主用（vorbis 原生 gapless）/ mp3 回退，
           preload=none 不拖首屏，volume 0.36 垫在 SFX 之下 */}
       <audio ref={bgmRef} loop preload="none"
@@ -1007,7 +1013,9 @@ export default function App() {
         </header>
 
         {/* ---------- HUD ---------- */}
-        <section className="stx-hud" aria-label="计分板">
+        {/* R12 · B1：次指标小字不再透明底，统一落到 --m3-surface-container 纯色底板，
+            与半透明模糊层（.stx-overlay / AmbientBackdrop 同源）解耦，零渐变。 */}
+        <section className="stx-hud" aria-label="计分板" data-stx-solid-base="true">
           <div className="stx-chip">
             <span className="stx-chip-label">得分</span>
             <span className="stx-chip-value stx-score" ref={scoreRef}>0</span>
@@ -1242,6 +1250,15 @@ export default function App() {
                   ariaLabel="重新开始" onClick={restart} {...ripple}>
                   <RotateCcw size={16} /> 重开
                 </AospRippleSurface>
+              </div>
+              <div className="stx-switch-row">
+                <span className="stx-switch-label"><Menu size={15} /> 紧凑首屏</span>
+                <AospExpressiveSwitch
+                  checked={compact} onChange={setCompact}
+                  ariaLabel="紧凑首屏开关" showIcons {...ripple}
+                  accentHex={theme.primary} onPrimaryHex={theme.onPrimary}
+                  inactiveTrackHex={theme.surfaceContainerHighest} outlineHex={theme.outline}
+                />
               </div>
               <div className="stx-switch-row">
                 <span className="stx-switch-label"><Volume2 size={15} /> 音效</span>

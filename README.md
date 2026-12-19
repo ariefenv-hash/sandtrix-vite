@@ -242,3 +242,12 @@ Tailwind（v4）由宿主提供，满足 md3e drop-in README 里唯一保留的�
 - **图标为展示层装饰**：来自 drop-in 官方 Material Symbols 内联数据，不参与 AOSP 取值考据。
 - **本地存储键**：`sandtrix.best` / `sandtrix.muted`（原版）、`sandtrix.prefs` / `sandtrix.lifetime`（第 3 轮）。
   不上传任何数据，纯前端。
+
+## 第 12 轮 · 纯色底板与紧凑首屏（B1 / B 候选 1、3）
+
+- **B1**：HUD 次指标小字从「透明底」改为 `--m3-surface-container` 纯色底板，
+  与半透明模糊背景层解耦；文字承载卡保持纯色，零 CSS 渐变。
+- **紧凑首屏**（设置 → 玩法 → 操控台，默认关）：收掉引导提示条与 3 个已有等价入口的顶栏图标；
+  窄屏（≤960px）下触屏按钮行与支持面板二选一，保留局内信息 3 列条。
+- 开关走 `sandtrix.prefs` 的 `compact` 字段，CSS 显隐不删 DOM，R6 布局与控件计数为默认态；
+  「升级二级页」按调研排序保留到最后。详见 `docs/R12-COMPACT-FIRST-SCREEN.md`。

@@ -116,6 +116,19 @@ R6 分组断言同步为 4 组 / 9 卡 / **12 开关**（R9 新增背景音乐�
 穿透宿主、矢量图标、APK 构建链、装配脚本、三个 Web 模块、判定不回潮）。
 APK 由 GitHub Actions `assembleDebug` 构建（`docs/R7-THEME-PLUGIN-APK.md`）。
 
+### 第 12 轮 纯色底板 / 紧凑首屏（独立页面，自建 Playwright）
+
+| 断言 | 实测 |
+| --- | --- |
+| 次指标 chip 纯色底板 | `var(--m3-surface-container)` 计算色，非 transparent |
+| 默认态 R6 布局 | tipbar 可见、顶栏 7 图标、触屏行与 3 列支持面板同在 |
+| 紧凑态 | tipbar 隐藏、顶栏 3 图标隐藏、控件 DOM 不减 |
+| 390×844 紧凑态二选一 | 触屏行 `display:none`、支持面板 3 列仍在 |
+| 零渐变 / 零外链 / 零 4xx / 零 JS 错误 | ✅ |
+
+静态闸门新增 R12 段（B1 底板、候选 1/3 CSS、App.tsx 锚点、零渐变、R6 与横贯判定不回潮）。
+详见 `docs/R12-COMPACT-FIRST-SCREEN.md`。
+
 ## 如实留口
 
 - 第 1 轮只改模块形态与 UI；第 2 轮改消除判定；第 3 轮改输入 / 随机 / 反馈层（判定零改动）；

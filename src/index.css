@@ -106,6 +106,8 @@ body { background: #10131c; }
 /* ---------- 弹层 ---------- */
 .stx-overlay {
   position: absolute; inset: 0; border-radius: 28px; z-index: 5; line-height: 1.5;
+  /* R12 · B1 口径：模糊层只作用于棋盘背景；文字承载区 .stx-ov-card
+     是 --m3-surface-container-high 纯色底板，不依赖半透明层保证可读性。 */
   background: color-mix(in srgb, var(--m3-surface) 78%, transparent);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   display: flex; align-items: center; justify-content: center; padding: 16px;
@@ -422,10 +424,12 @@ body { background: #10131c; }
 .stx-hud::-webkit-scrollbar { display: none; }
 .stx-hud .stx-chip { min-width: 96px; padding: 8px 12px; border-radius: 16px; flex: none; }
 .stx-hud .stx-chip-value { font-size: 18px; }
+/* R12 · B1：次指标小字落在纯色底板上（--m3-surface-container），
+   不再用 R6 的「透明底」压在半透明模糊层上；文字色仍走 --m3-on-surface-variant。 */
 .stx-hud .stx-chip:nth-child(2),
 .stx-hud .stx-chip:nth-child(3),
 .stx-hud .stx-chip:nth-child(7),
-.stx-hud .stx-chip:nth-child(9) { min-width: 76px; padding: 7px 10px; background: transparent; }
+.stx-hud .stx-chip:nth-child(9) { min-width: 76px; padding: 7px 10px; background: var(--m3-surface-container); }
 .stx-hud .stx-chip:nth-child(2) .stx-chip-value,
 .stx-hud .stx-chip:nth-child(3) .stx-chip-value,
 .stx-hud .stx-chip:nth-child(7) .stx-chip-value,
@@ -678,4 +682,19 @@ body { background: #10131c; }
   }
   .stx-icon-btn:active, .stx-primary-btn:active, .stx-action-btn:active,
   .stx-t-btn:active, .stx-seed:active, .stx-lab-seed:active { transform: none !important; }
+}
+
+/* ============================================================
+ * 第 12 轮 · B 候选 1 / 3：紧凑首屏（应用层开关，默认关）
+ *   · 候选 1：收掉非局内必要的常驻层（引导提示条 + 3 个已有其他入口的顶栏图标）
+ *   · 候选 3：窄屏下触屏按钮行与支持面板二选一（保留局内信息 3 列条）
+ *   · B1 纯色底板始终生效，与本开关无关；R6 布局保持为默认态
+ *   · 候选 4「升级二级页」按调研排序保留到最后，本轮不做
+ * ============================================================ */
+.stx-root[data-compact="true"] .stx-tipbar { display: none; }
+.stx-root[data-compact="true"] .stx-appbar-actions > :nth-child(5),
+.stx-root[data-compact="true"] .stx-appbar-actions > :nth-child(6),
+.stx-root[data-compact="true"] .stx-appbar-actions > :nth-child(7) { display: none; }
+@media (max-width: 960px) {
+  .stx-root[data-compact="true"] .stx-touch { display: none !important; }
 }

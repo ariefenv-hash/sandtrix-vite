@@ -332,6 +332,33 @@ for (const k of ['drawHold','DIFFICULTIES','onMilestone','onNearSpan','visibilit
   ok(app.includes(k), 'App.tsx 缺 R3 能力 ' + k);
 }
 
+// ⑦ 第 12 轮 · B1 纯色底板 + B 候选 1/3 紧凑首屏（默认关，不回潮 R6）
+{
+  const css12 = readFileSync(join(ROOT, 'src/index.css'), 'utf8');
+  const app12 = readFileSync(join(ROOT, 'src/App.tsx'), 'utf8');
+  ok(/\.stx-hud \.stx-chip:nth-child\(2\)[\s\S]{0,260}background: var\(--m3-surface-container\)/.test(css12),
+     'R12 B1：次指标小字未落到纯色底板');
+  ok(!/background: transparent; \}/.test(css12.split('.stx-hud .stx-chip:nth-child(2)')[1]?.slice(0, 400) || ''),
+     'R12 B1：次指标 chip 仍为透明底');
+  ok(css12.includes('.stx-root[data-compact="true"] .stx-tipbar'),
+     'R12 候选 1：紧凑首屏未收引导提示条');
+  ok(/@media \(max-width: 960px\)[\s\S]{0,200}\.stx-root\[data-compact="true"\] \.stx-touch \{ display: none/.test(css12),
+     'R12 候选 3：窄屏未做触屏行 / 支持面板二选一');
+  ok(!/gradient\(/.test(css12), 'R12 回潮：出现 CSS 渐变');
+  for (const k of ['data-compact={', 'compact', '紧凑首屏', '紧凑首屏开关',
+                   'data-stx-solid-base="true"']) {
+    ok(app12.includes(k), 'R12 App.tsx 缺 ' + k);
+  }
+  ok(existsSync(join(ROOT, 'docs/R12-COMPACT-FIRST-SCREEN.md')), 'R12 缺落地文档');
+  ok(readFileSync(join(ROOT, 'README.md'), 'utf8').includes('第 12 轮'),
+     'R12 README 未登记');
+  // 回潮：R6 布局与横贯判定原样
+  ok(css12.includes('.stx-appbar {') && css12.includes('.stx-navbar {') &&
+     /max-height: min\(78vh/.test(css12), 'R12 回潮：R6 布局样式丢失');
+  ok(readFileSync(join(ROOT, 'src/game/grid.js'), 'utf8').includes('cl\.maxC >= COLS - 1'),
+     'R12 回潮：横贯判定被改动');
+}
+
 if (errors.length) {
   console.error(`  ❌ SandTrix 自检失败 ${errors.length} 项`);
   errors.forEach(e => console.error('     - ' + e));
